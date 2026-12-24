@@ -55,9 +55,58 @@ function spire(x,z,r,h){
 for(let i=0;i<95;i++){let a=i*2.4,r=R(45,91);spire(r*sin(a),r*cos(a),R(6,17),R(8,26))}
 for(let i=0;i<13;i++)spire(-23+i*3.6,-R(30,45),R(3,6),R(8,16));
 // House facade, roof and joinery
+const hinge=new T.Group(),lid=new T.Group();scene.add(hinge,lid);hinge.position.set(1.19,0,-2.99);lid.position.set(2,.72,-8.39);
+function structure(){
+ for(let [x,z,w,d] of [[-.7,-3,3.6,.32],[4.7,-3,3.6,.32],[-2.34,-6,.32,6],[6.34,-6,.32,6],[2,-8.84,9,.32]]){
+ box(stone,x,1.45,z,w,3.1,d);block(x,z,w,d)}
+ box(stone,2,2.77,-3,1.8,.63,.32);
+ for(let x of [1.1,2.9])box(dark,x,1.25,-3,.15,2.55,.42);
+ box(dark,2,2.48,-3,1.96,.14,.42);
+ hinge.add(box(teal,.81,1.2,0,1.62,2.44,.13));
+ for(let j of [.42,1.2])for(let k of [.65,1.78])for(let z of [-.074,.074])hinge.add(box(mat(0x25413e),j,k,z,.65,.98,.04));
+ for(let z of [-.15,.15])hinge.add(box(brass,1.43,1.13,z,.24,.06,.11));
+ box(cream,2,.012,-2.58,1.85,.12,.75);box(wood,2,2.61,-2.55,2.08,.1,1.05).rotation.x=.17;
+ for(let a of [-1,1])beam(dark,V(2+a*.85,2.03,-2.87),V(2+a*.85,2.58,-2.11),.054);
+ const parquet=mat(0xcca583,texture('wood',2,2)),wine=mat(0x822c21),gold=mat(0xc69853);
+ box(parquet,2,.005,-6,8.5,.085,5.75);
+ for(let i=0;i<6;i++)box(dark,-2+i*1.6,2.82,-6,.14,.21,5.65);
+ for(let [i,m] of [wine,gold,teal,cream,wine].entries())box(m,2,.052+i*.004,-5.92,3.25-i*.19,.005,3.32-i*.19);
+ for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){box(gold,2+i*.78,.074,-5.92+j*.78,.52,.009,.52).rotation.y=.785;box(teal,2+i*.78,.081,-5.92+j*.78,.32,.009,.32).rotation.y=.785}
+ function lamp(x,y,z,power){let light=new T.PointLight(0xffca85,power,6);light.position.set(x,y,z);scene.add(light);return light}
+ post(iron,2,2.69,-6,.02,.6);post(brass,2,2.39,-6,.3,.09);
+ const bulb=new T.MeshBasicMaterial({color:0xffeaac});post(bulb,2,2.27,-6,.13,.18);lamp(2,2.04,-6,7);
+ // Reading desk, calendar and bookcase
+ box(wood,-.47,.9,-8.1,2.15,.15,.88);block(-.47,-8.1,2.15,.88);
+ for(let x of [-1.35,.39])for(let z of [-8.45,-7.78])box(dark,x,.47,z,.09,.88,.09);
+ post(brass,-1.15,1,-8,.18,.06);post(brass,-1.15,1.3,-8,.035,.59);post(teal,-1.15,1.6,-8,.23,.21);post(bulb,-1.15,1.48,-8,.17,.04);lamp(-1.1,1.35,-7.87,2);
+ for(let j=0;j<4;j++)box(cream,-.4,.99+j*.009,-8,.55,.007,.38).rotation.y=j*.2;
+ box(dark,4.9,1.23,-8.47,1.95,2.4,.3);block(4.9,-8.32,2,.66);
+ for(let i=0;i<5;i++){let y=.18+i*.55;box(wood,4.9,y,-8.31,2,.09,.64);
+ if(i<4)for(let j=0;j<12;j++){
+ let h=R(.26,.44),m=i===2&&[0,3,6,10].includes(j)?mat(0xd52512):[cream,teal,dark][(j+i)%3];
+ box(m,4.06+j*.15,y+.04+h/2,-8.22,.133,h,.36);box(brass,4.06+j*.15,y+.12,-8.032,.122,.02,.025)}}
+ post(iron,5.32,.49,-4.55,.4,.91);post(dark,5.32,1.82,-4.55,.094,2);post(iron,5.32,.94,-4.55,.44,.09);block(5.32,-4.55,.9,.9);
+ // Pendulum clock
+ box(dark,-.36,1.94,-8.52,1.12,1.19,.28);let face=document.createElement('canvas');face.width=face.height=384;let pen=face.getContext('2d');
+ pen.fillStyle='#e6cb98';pen.beginPath();pen.arc(192,192,183,0,2*PI);pen.fill();pen.fillStyle='#382217';pen.textAlign='center';pen.textBaseline='middle';pen.font='bold 37px Georgia';
+ for(let i=1;i<=12;i++){let a=i*PI/6;pen.fillText(i,192+145*sin(a),192-145*cos(a))}
+ for(let [i,r] of [[7,103],[12,125]]){pen.lineWidth=i===7?15:7;pen.beginPath();pen.moveTo(192,192);pen.lineTo(192+r*sin(i*PI/6),192-r*cos(i*PI/6));pen.stroke()}
+ const dial=new T.CanvasTexture(face);dial.colorSpace=T.SRGBColorSpace;add(new T.PlaneGeometry(1.07,1.07),new T.MeshBasicMaterial({map:dial,transparent:true}),-.36,1.94,-8.37);
+ // Chest
+ block(2,-8,1.65,.87);
+ box(dark,2,.16,-8,1.68,.18,.86);
+ for(let x of [1.21,2.79])box(wood,x,.44,-8,.1,.58,.85);
+ for(let z of [-8.39,-7.6])box(wood,2,.44,z,1.65,.58,.1);
+ lid.add(box(wood,0,.08,.4,1.75,.16,.94));
+ for(let x of [-.59,.59]){lid.add(box(brass,x,.086,.4,.09,.19,.96));box(brass,2+x,.44,-7.53,.09,.57,.03)}
+ box(brass,2,.59,-7.51,.31,.24,.046);box(iron,2,.59,-7.48,.045,.1,.04);
+ box(cream,2,.52,-8,.78,.065,.49).rotation.y=.12;
+ for(let x of [-.88,4.88]){box(dark,x,1.48,-3.19,1.46,1.74,.09);box(bulb,x,1.48,-3.245,1.27,1.58,.06);box(dark,x,1.48,-3.29,.065,1.61,.07);box(dark,x,1.48,-3.29,1.29,.065,.07)}
+}
+
 function house(x,z,w,d,main=false){
- let base=height(x,z),y=base+3.1,front=z+d/2;block(x,z,w,d);
- box(stone,x,base+1.13,z,w,3.8,d);box(plaster,x,y+1.39,z,w+.12,2.96,d+.12);
+ let base=height(x,z),y=base+3.1,front=z+d/2;if(main)structure();else {block(x,z,w,d);
+ box(stone,x,base+1.13,z,w,3.8,d);}box(plaster,x,y+1.39,z,w+.12,2.96,d+.12);
  for(let b of [y-.14,y+2.81])box(dark,x,b,z,w+.37,.19,d+.37);
  for(let a of [-1,1]){
  let slope=.34,l=(d*.5+.53)/cos(slope);box(roof,x,y+2.94+l*sin(slope)/2,z+a*(d*.5+.53)/2,w+1.05,.18,l).rotation.x=a*slope;
@@ -68,12 +117,7 @@ function house(x,z,w,d,main=false){
  box(stone,x+w*.28,y+3.65,z-.5,.65,2.4,.62);box(dark,x+w*.28,y+4.86,z-.5,.82,.16,.8);
  for(let a of [-1,0,1])for(let level of [0,1]){
  let X=x+a*w*.32,Y=base+1.62+2.86*level,Z=front+.13;
- if(a===0&&!level){box(dark,X,base+1.23,Z,1.6,2.55,.23);box(teal,X,base+1.17,Z+.14,1.33,2.42,.12);
- if(main){for(let j of [-1,1])for(let k of [.64,1.78])box(mat(0x264642),X+j*.31,k,Z+.215,.52,1,.035);
- box(iron,X+.44,1.12,Z+.27,.1,.24,.08);box(brass,X+.43,1.14,Z+.33,.18,.05,.07);
- box(cream,X,.047,Z+.32,1.85,.16,.75);box(wood,X,2.61,Z+.32,2.08,.1,1.05).rotation.x=.17;
- for(let a of [-1,1])beam(dark,V(X+a*.85,2.03,Z),V(X+a*.85,2.58,Z+.76),.054)}
- continue}
+ if(a===0&&!level){if(!main){box(dark,X,base+1.23,Z,1.6,2.55,.23);box(teal,X,base+1.17,Z+.14,1.33,2.42,.12)}continue}
  box(dark,X,Y,Z,1.45,1.84,.14);box(glaze,X,Y,Z+.076,1.24,1.61,.06);box(wood,X,Y-.92,Z+.04,1.67,.13,.33);
  if(main){for(let k of [-1,1]){box(teal,X+k*1.055,Y,Z-.01,.58,1.8,.12);for(let t of [-1,1])box(dark,X+k*1.055,Y+t*.61,Z+.07,.57,.068,.04)}
  box(cream,X,Y,Z+.13,.052,1.61,.055);for(let t of [-.22,.36])box(cream,X,Y+t,Z+.13,1.29,.052,.055)}
@@ -81,7 +125,7 @@ function house(x,z,w,d,main=false){
 }
 function lTop(d){return (d/2+.53)*Math.tan(.34)}
 house(2,-6,9,6,true);house(-15,-14,7,5);house(18,-18,8,6);house(12,24,8,6);house(-19,15,8,6);
-for(let [x,z,w,d] of [[-7,4,9,.46],[8,4,11,.46],[-11.25,-2,.45,12],[13.25,-2,.45,12],[1,-8,24,.45]]){
+for(let [x,z,w,d] of [[-7,4,9,.46],[8,4,11,.46],[-11.25,-2,.45,12],[13.25,-2,.45,12],[-6.75,-8,9,.45],[9.75,-8,6.85,.45]]){
  box(stone,x,.39,z,w,1.03,d);box(cream,x,.94,z,w+.06,.1,d+.06);block(x,z,w,d)}
 for(let x of [-2.5,2.5]){box(stone,x,.7,4,.64,1.61,.64);box(cream,x,1.53,4,.78,.14,.78)}
 // Mailbox and folded envelope
@@ -114,14 +158,14 @@ if(i<3)scene.add(new T.Line(new T.BufferGeometry().setFromPoints(Array.from({len
 // Dry meadow
 let verts=[],tints=[];
 for(let i=0;i<25000;i++){let x=R(-25,25),z=R(-23,24),v=road(x,z);
- if(v<R(1.3,2.35)||x>-3.6&&x<6.7&&z<4.5&&z>-3.6)continue;
+ if(z<-2.6&&z>-9.2&&x>-2.8&&x<6.7||v<R(1.3,2.35)||x>-3.6&&x<6.7&&z<4.5&&z>-3.6)continue;
  let y=height(x,z),h=R(.055,.37),c=new T.Color().setHSL(R(.09,.18),R(.25,.65),R(.31,.61));
  for(let j=0;j<3;j++){let a=i+j*2,l=R(.016,.057),dx=l*cos(a),dz=l*sin(a);verts.push(x-dx,y-.032,z-dz,x+dx,y-.032,z+dz,x+.14*cos(a+1),y+h,z+.11*sin(a+1));for(let f of [.32,.32,1.4])tints.push(c.r*f,c.g*f,c.b*f)}
 }
 let blades=new T.BufferGeometry();blades.setAttribute('position',new T.Float32BufferAttribute(verts,3));paint(blades,tints);
 let grass=add(blades,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}),0,0,0);grass.castShadow=false;
 const peb=new T.InstancedMesh(blob,mat(0x95826c),1500);
-for(let i=0;i<1500;i++){let x=R(-20,20),z=R(-20,20),s=R(.015,.085);dummy.position.set(x,height(x,z),z);dummy.scale.set(s,s*.56,s*1.3);dummy.rotation.set(0,i,0);dummy.updateMatrix();peb.setMatrixAt(i,dummy.matrix)}
+for(let i=0;i<1500;i++){let x=R(-20,20),z=R(-20,20),s=R(.015,.085);if(z<-2.6&&z>-9.2&&x>-2.8&&x<6.7)s=0;dummy.position.set(x,height(x,z),z);dummy.scale.set(s,s*.56,s*1.3);dummy.rotation.set(0,i,0);dummy.updateMatrix();peb.setMatrixAt(i,dummy.matrix)}
 scene.add(peb);
 // Batch repeated static objects
 let batches=new Map();
