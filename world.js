@@ -55,6 +55,7 @@ function spire(x,z,r,h){
 for(let i=0;i<95;i++){let a=i*2.4,r=R(45,91);spire(r*sin(a),r*cos(a),R(6,17),R(8,26))}
 for(let i=0;i<13;i++)spire(-23+i*3.6,-R(30,45),R(3,6),R(8,16));
 // House facade, roof and joinery
+let chestLetter;
 const hinge=new T.Group(),lid=new T.Group();scene.add(hinge,lid);hinge.position.set(1.19,0,-2.99);lid.position.set(2,.72,-8.39);
 function structure(){
  for(let [x,z,w,d] of [[-.7,-3,3.6,.32],[4.7,-3,3.6,.32],[-2.34,-6,.32,6],[6.34,-6,.32,6],[2,-8.84,9,.32]]){
@@ -100,7 +101,7 @@ function structure(){
  lid.add(box(wood,0,.08,.4,1.75,.16,.94));
  for(let x of [-.59,.59]){lid.add(box(brass,x,.086,.4,.09,.19,.96));box(brass,2+x,.44,-7.53,.09,.57,.03)}
  box(brass,2,.59,-7.51,.31,.24,.046);box(iron,2,.59,-7.48,.045,.1,.04);
- box(cream,2,.52,-8,.78,.065,.49).rotation.y=.12;
+ chestLetter=box(cream,2,.651,-8,.78,.024,.49);chestLetter.rotation.y=.12;
  for(let x of [-.88,4.88]){box(dark,x,1.48,-3.19,1.46,1.74,.09);box(bulb,x,1.48,-3.245,1.27,1.58,.06);box(dark,x,1.48,-3.29,.065,1.61,.07);box(dark,x,1.48,-3.29,1.29,.065,.07)}
 }
 
@@ -131,6 +132,18 @@ for(let x of [-2.5,2.5]){box(stone,x,.7,4,.64,1.61,.64);box(cream,x,1.53,4,.78,.
 // Mailbox and folded envelope
 box(teal,2.5,1.21,4.42,.56,.43,.2);box(iron,2.5,1.32,4.53,.44,.05,.04);box(dark,2.5,1.45,4.42,.62,.06,.29);
 const mail=box(cream,2.5,1.315,4.59,.34,.13,.02);mail.rotation.x=-.8;
+function envelopeDetail(parent,top){
+ const c=document.createElement('canvas');c.width=512;c.height=320;let g=c.getContext('2d');
+ g.fillStyle='#eac99a';g.fillRect(0,0,512,320);g.strokeStyle='#98633a';g.lineWidth=4;
+ g.beginPath();g.moveTo(0,320);g.lineTo(255,100);g.lineTo(512,320);g.stroke();
+ g.beginPath();g.moveTo(0,0);g.lineTo(255,202);g.lineTo(512,0);g.fillStyle='#ffebc7';g.fill();g.stroke();
+ g.beginPath();g.arc(256,191,26,0,PI*2);g.fillStyle='#892c22';g.fill();
+ const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
+ let face=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshLambertMaterial({map:tex}));
+ if(top){face.rotation.x=-PI/2;face.position.y=.51}else face.position.z=.51;
+ parent.add(face)
+}
+envelopeDetail(chestLetter,true);envelopeDetail(mail,false);
 // Autumn foliage: individual coloured leaf clusters with cutout edges
 const leaf=document.createElement('canvas');leaf.width=leaf.height=128;let ctx=leaf.getContext('2d');
 for(let i=0;i<570;i++){let a=R(0,6.28),r=R(0,60);ctx.fillStyle='hsl(42 25% '+R(49,100)+'%)';ctx.beginPath();ctx.ellipse(64+r*cos(a),64+r*sin(a),R(1,3),R(3,6),a,0,6.29);ctx.fill()}
@@ -170,7 +183,7 @@ scene.add(peb);
 // Batch repeated static objects
 let batches=new Map();
 for(let o of [...scene.children]){
- if(![cube,round,blob].includes(o.geometry)||o===mail||o.isInstancedMesh)continue;
+ if(![cube,round,blob].includes(o.geometry)||o===mail||o===chestLetter||o.isInstancedMesh)continue;
  let id=o.geometry.uuid+o.material.uuid+o.castShadow;if(!batches.has(id))batches.set(id,[]);batches.get(id).push(o)
 }
 for(let arr of batches.values()){if(arr.length<2)continue;let first=arr[0],b=new T.InstancedMesh(first.geometry,first.material,arr.length);b.receiveShadow=true;b.castShadow=first.castShadow;arr.forEach((o,i)=>{o.updateMatrix();b.setMatrixAt(i,o.matrix);scene.remove(o)});scene.add(b)}
