@@ -18,7 +18,7 @@ function clearKeys(){for(let k in keys)keys[k]=false;clearStick();drag=null}
 onresize=resize;resize();
 function release(){playing=false;clearKeys();if(document.pointerLockElement)document.exitPointerLock();$('play').hidden=true;$('toast').hidden=true}
 function pause(){if(!playing)return;release();$('menu').hidden=false;$('start').innerHTML='Devam et <b>→</b>';$('reset').hidden=false}
-function begin(){let first=!started;started=playing=true;$('menu').hidden=true;$('play').hidden=false;if(!mobile)canvas.requestPointerLock?.()?.catch(()=>{});if(first){if(mobile)toast('Sol altta yürü, sağda etrafa bak.');setTimeout(()=>$('hint').style.opacity=0,8200)}scan()}
+function begin(){if(!started&&!chapter){started=true;$('menu').hidden=true;roll(true);return}let first=!started||!begin.hints;begin.hints=true;started=playing=true;$('menu').hidden=true;$('play').hidden=false;if(!mobile)canvas.requestPointerLock?.()?.catch(()=>{});if(first){if(mobile)toast('Sol altta yürü, sağda etrafa bak.');setTimeout(()=>$('hint').style.opacity=0,8200)}scan()}
 $('quality').onclick=()=>{level=(level+2)%3;resize()};
 $('full').hidden=!document.documentElement.requestFullscreen;
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').textContent='Tam ekran desteklenmiyor'}};
@@ -164,16 +164,106 @@ reader.onclick=e=>{
 };
 
 window.storyLoaded=true;let chapter=0,dialogue=false,saveKey='gocuk-kuru-1';
+let valley=false,film=null,motor=null;
+function park(there){
+ valley=there;village.visible=!there;ravine.visible=there;highway.visible=false;
+ floor.visible=rangeObj.visible=true;grass.visible=level>0;passenger.visible=false;
+ sedan.position.set(there?1.9:2.68,-.025,there?12:10);sedan.rotation.set(0,PI,0);
+ scene.fog.density=there?.036:.016;renderer.shadowMap.needsUpdate=true
+}
+park(false);
+function carView(){
+ dialogueShot(sedan.position.x+2.68,1.51,sedan.position.z+1.46,sedan.position.x+.4,1.08,sedan.position.z);
+}
+function carTalk(){
+ carView();
+ if(chapter===4)return sequence([
+ ['Çınar','Fotoğrafı biraz büyütsene. Şu kemerin üstündeki iz mi?'],
+ ['Alperen','Evet. Salih amca o sabah burada bir kamyon görmüş. Eski yol nereye çıkıyordu?'],
+ ['Çınar','Torpido gözünde babamın yol haritası var. Bir saniye… Hah, şu kıvrımı görüyor musun?'],
+ ['Alperen','Şurası mı? Üstünde “kantar” yazıyor.'],
+ ['Çınar','Babam fişleri yıllarca saklardı. Üstlerine kamyonun plakasını da yazarlardı.'],
+ ['Alperen','Hâlâ oradaysa sabah ilk iş kantara gidelim.']
+ ],()=>{recordStage(3);endTalk();toast('Kuru Dere tamamlandı.')});
+ sequence([[ 'Çınar',valley?'Ben şu eski haritaya bir bakayım. Sen Salih amcayla konuş.':'Arabayı burada bekletirim. İstersen ben de geleyim.'],['Alperen',valley?'Tamam, birazdan gelirim.':'Sağ ol. Biraz yalnız kalayım.']],endTalk)
+}
+const opening=[
+ ['Çınar','Geldik. Burası mı dedenlerin evi?'],
+ ['Alperen','Evet… Şu çınar ağacından tanıdım.'],
+ ['Çınar','Sen acele etme. Ben arabada beklerim.']
+],journey=[
+ ['Çınar','Neyin var? Evden çıktığından beri tek kelime etmedin.'],
+ ['Alperen','Dedem bana bir mektup bırakmış. Sandığın içinde.'],
+ ['Çınar','Ne yazmış?'],
+ ['Alperen','“O gün kardeşini yanlış yerde aradık.”'],
+ ['Çınar','Bunca yıl sonra… Peki, Kuru Dere’yle ne ilgisi var?'],
+ ['Alperen','Salih amca o sabah orada bir şey görmüş. Dedem ona sormamı istemiş.'],
+ ['Çınar','Sen o sabahı hiç hatırlıyor musun?'],
+ ['Alperen','Bazen bir ses geliyor aklıma. Tam duyacak gibi oluyorum… kesiliyor.'],
+ ['Çınar','Bak, aşağıda bir sürü var. Şuraya çekeyim.']
+];
+function roll(intro){
+ release();lit=false;$('flash').classList.remove('active');
+ film={intro,t:0,idx:-1,lines:intro?opening:journey};
+ $('cinema').hidden=false;$('subtitleLine').textContent='';$('speaker').textContent='';
+ $('place').textContent=intro?'AKÇEÖREN   /   EKİM 2006':'KURU DERE YOLU';
+ passenger.visible=true;torch.intensity=0;
+ if(!intro){renderer.shadowMap.needsUpdate=true;village.visible=ravine.visible=floor.visible=grass.visible=rangeObj.visible=false;highway.visible=true;scene.fog.density=.026}
+ try{
+ let audio=new (window.AudioContext||window.webkitAudioContext)(),osc=audio.createOscillator(),gain=audio.createGain(),filter=audio.createBiquadFilter();
+ osc.type='sawtooth';osc.frequency.value=intro?49:61;filter.frequency.value=155;gain.gain.value=.059;
+ osc.connect(filter).connect(gain).connect(audio.destination);osc.start();motor={audio,osc}
+ }catch{}
+}
+function arrive(){
+ if(!film)return;
+ let there=!film.intro;film=null;$('cinema').hidden=true;motor?.audio.close();motor=null;
+ park(there);user.set(there?.24:.89,0,there?15.25:9.55);yaw=there?PI:0;pitch=0;walk=fall=0;
+ if(there)recordStage(5);
+ begin();if(there)toast('Kuru Dere  ·  Salih’i bul.')
+}
+$('skip').onclick=arrive;
+function movie(dt){
+ if(document.hidden)return;
+ const f=film,t=f.t+=dt,span=f.intro?3.3:4.3,k=Math.floor(t/span);
+ if(k>=f.lines.length){arrive();return}
+ if(f.idx!==k){f.idx=k;$('speaker').textContent=f.lines[k][0];$('subtitleLine').textContent=f.lines[k][1];$('place').style.opacity=k?0:1}
+ let speed;
+ if(!f.intro&&k===8){
+ if(!valley){park(true);passenger.visible=true}
+ const a=max(0,1-(t-34.4)/3.85);speed=3.1*a;
+ sedan.position.z=12-5.95*a*a;
+ cam.position.set(-1.8,1.85,6.2);cam.lookAt(1.18,1.18,sedan.position.z+2.25)
+ }else if(f.intro){
+ let a=max(0,1-t/4.5);speed=1.65*a;sedan.position.set(2.68,-.025,10-3.7*a*a);
+ cam.position.set(6.9-t*.19,1.41+t*.05,14.6);cam.lookAt(2,1.04,sedan.position.z-.63)
+ }else{
+ let s=9.2*t-.92*max(0,t-33.7)**2;speed=max(0,9.2-1.84*max(0,t-33.7));
+ sedan.position.set(bend(s),.006*sin(t*17),-s);sedan.rotation.y=-Math.atan((bend(s+1)-bend(s-1))*.5);
+ const local=(x,y,z)=>V(x,y,z).applyQuaternion(sedan.quaternion).add(sedan.position);
+ if(k===2||k===3||k===6){
+ cam.position.copy(local(.37,1.214,-.167));cam.lookAt(local(k===6?-.38:.18,1.16,-3.5))
+ }else if(k===4||k===5){
+ cam.position.copy(local(2.81,1.34,-3.83));cam.lookAt(local(0,.89,0))
+ }else{
+ cam.position.copy(local(k===8?-1.2:1.24,2.23+.58*cos(.67*t),5.86));cam.lookAt(local(0,.83,-2.6))
+ }
+ }
+ wheels.forEach(w=>w.rotation.x-=speed*dt/.318);
+ if(motor)motor.osc.frequency.value=38+3.9*speed+2*sin(t*1.6);
+ sky.position.copy(cam.position);renderer.render(scene,cam)
+}
+
 function recordStage(n){
  chapter=n;try{localStorage.setItem(saveKey,String(n))}catch{}
 }
 function resumeStory(){
  let n=0;try{n=Number(localStorage.getItem(saveKey))}catch{}
- if(![1,2,3].includes(n))return;
+ if(![1,2,3,4,5].includes(n))return;
  chapter=n;mailRead=hasKey=opened=unlocked=done=hatchOpen=true;
  hatchAngle=1.8;hatch.rotation.y=-1.8;spare.visible=false;doorAngle=hinge.rotation.y=PI/2;
  slide=.136;bolt.position.x=-slide;lidAngle=1.48;lid.rotation.x=-lidAngle;
- user.set(0,0,n===1?6:17);yaw=PI;renderer.shadowMap.needsUpdate=true;
+ park(n!==1);user.set(0,0,n===1?6:14);yaw=PI;renderer.shadowMap.needsUpdate=true;
  $('reset').hidden=false
 }
 function dialogueShot(x,y,z,tx,ty,tz){
@@ -195,9 +285,9 @@ function sequence(lines,finish){
  let next=()=>{let [name,line]=lines.shift();say(name,line,[[lines.length?'Devam  ›':'Tamam',lines.length?next:finish]])};next()
 }
 function salihTalk(){
- let heard=chapter>=2;
+ let heard=chapter!==5;
  dialogueShot(-1.76,1.53,21.86,-3.45,1.05,20);
- const finish=()=>{if(chapter<2)recordStage(2);endTalk();yaw=PI;pitch=0};
+ const finish=()=>{if(chapter===5)recordStage(2);endTalk();yaw=PI;pitch=0};
  function ask(){
  say('Salih','Şu iki kemeri görüyor musun? Çocukken koyunları orada sulardık.',[
  ['O sabah ne gördün?',()=>{heard=true;sequence([
@@ -213,7 +303,7 @@ function salihTalk(){
  ],ask)],
  ...(heard?[[ 'Kemerlere bakacağım.',finish]]:[])])
  }
- if(chapter>=2)return ask();
+ if(chapter!==5)return ask();
  sequence([['Alperen','Salih amca? Ben Alperen. Tamer Öztürk’ün torunu.'],['Salih','Biliyorum oğlum. Daha yokuşun başında tanıdım seni. Deden gibi yürüyorsun.'],['Alperen','Yücel’in kaybolduğu sabahı sormaya geldim. Dedem beni buraya niye gönderdi?']],ask)
 }
 function takeFrame(){
@@ -224,15 +314,8 @@ function takeFrame(){
  const c=$('evidence');c.width=canvas.width;c.height=canvas.height;c.getContext('2d').drawImage(canvas,0,0);
  release();dialogue=true;$('lines').hidden=c.hidden=false;
  c.animate([{filter:'brightness(6)'},{filter:'brightness(1)'}],{duration:460});
- say('Alperen  ·  Kare 01','İki kısa, bir uzun… Yücel’le saklambaç oynarken birbirimize böyle haber verirdik.',[['Çınar’ı ara',()=>{
- c.hidden=true;sequence([
- ['Çınar Atmaca  ·  Telefon','Alo? Alperen, iyi misin?'],
- ['Alperen','Çınar, o sabah burada bir kamyon durmuş. Derenin eski yolunu bulabilir misin?'],
- ['Çınar Atmaca  ·  Telefon','Dur, babamın haritasını açıyorum… Köprü yapılmadan önce mi?'],
- ['Alperen','Evet. Seksen dokuz yazı.'],
- ['Çınar Atmaca  ·  Telefon','Burada bir kantar varmış. Köyden çıkan her kamyon oradan geçiyorsa…'],
- ['Alperen','…plakaları bir yere yazmışlardır. Sabah kantarda buluşalım.']
- ],()=>{recordStage(3);endTalk();toast('Kuru Dere tamamlandı  ·  Sıradaki durak, eski kantar.')})
+ say('Alperen  ·  Kare 01','İki kısa, bir uzun… Yücel’le saklambaç oynarken birbirimize böyle haber verirdik.',[['Arabaya dön',()=>{
+ c.hidden=true;recordStage(4);endTalk();toast('Çınar arabada bekliyor.')
  }],['Yeniden çek',()=>{c.hidden=true;endTalk()}]])
 }
 function valleyScan(item){
@@ -246,7 +329,11 @@ function valleyScan(item){
 function scan(){
  let items=[],indoor=user.z<-3&&user.z>-9&&user.x>-2.5&&user.x<6.5;
  function item(x,z,r,label,action){let d=Math.hypot(user.x-x,user.z-z);if(d<r)items.push({d,label,action})}
- if(done)valleyScan(item);
+ if(valley){
+ valleyScan(item);
+ if(chapter!==3)item(1.9,12,3.45,chapter===4?'Fotoğrafı göster':'Çınar’la konuş',carTalk)
+ }else{
+ item(2.68,10,3.17,done?'Arabaya bin':'Çınar’la konuş',done?()=>roll(false):carTalk);
  if(!indoor){
  if(user.z>4.35)item(2.5,4.52,1.9,mailRead?'Mektubu tekrar oku':'Zarfı aç',()=>openMail(0));
  if(mailRead&&!hasKey&&user.z<-.53){
@@ -258,8 +345,10 @@ function scan(){
  item(-.36,-7.78,1.65,'Fotoğrafı incele',photoView);
  if(!unlocked||lidAngle>1.2)item(2,-7.52,1.95,!unlocked?'Sandığa yaklaş':done?'Mektubu tekrar oku':'Zarfı al',!unlocked?inspect:()=>openMail(1));
  }
+ }
  near=items.sort((a,b)=>a.d-b.d)[0];$('use').hidden=!near;if(near)$('use').textContent=(mobile?'':'E  ·  ')+near.label;
- document.querySelector('#task small').textContent=done?'KURU DERE':'İLK İZ';let g=done?(chapter===3?'Bölüm sonu · Sıradaki durak, eski kantar.':chapter===2?'Örülü kemerdeki izi fotoğrafla.':indoor?'Avlu kapısından yola çık.':'Tabelaları izle, Salih’i bul.'):unlocked?'Sandıkta bir zarf var.':opened?'Tamer’in araştırmasını çöz.':hasKey?'Dedenin evine gir.':mailRead?'Annenin tarif ettiği yeri bul.':'Dedenin evine gir.';
+ let tag=document.querySelector('#task small'),name=valley?'KURU DERE':'İLK İZ';if(tag.textContent!==name)tag.textContent=name;
+ let g=done?(chapter===3?'Bölüm sonu · Eski kantar':chapter===4?'Arabaya dön, fotoğrafı Çınar’a göster.':chapter===2?'Örülü kemerdeki izi fotoğrafla.':valley?'Salih’le konuş.':'Çınar dışarıda bekliyor. Arabaya bin.'):unlocked?'Sandıkta bir zarf var.':opened?'Tamer’in araştırmasını çöz.':hasKey?'Dedenin evine gir.':mailRead?'Annenin tarif ettiği yeri bul.':'Dedenin evine gir.';
  if($('goal').textContent!==g)$('goal').textContent=g
 }
 function interact(){if(playing){scan();near?.action();if(playing)scan()}}
@@ -267,7 +356,7 @@ $('use').onclick=interact;
 function jump(){if(playing&&user.y<=0)fall=4.25}
 function flash(){lit=!lit;$('flash').classList.toggle('active',lit)}
 $('jump').onpointerdown=jump;$('flash').onclick=flash;
-onkeydown=e=>{if(e.repeat)return;if(dialogue){if(e.code==='Escape'){$('evidence').hidden=true;endTalk()}else if(e.code==='KeyE')$('answers').firstChild.click();return}if(reading){if(['Escape','KeyE','Enter'].includes(e.code))closeMail();return}if(!playing){if(['Escape','KeyE'].includes(e.code))leave();return}keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')flash();if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='Escape')pause()};
+onkeydown=e=>{if(e.repeat)return;if(film){if(e.code==='Escape')arrive();return}if(dialogue){if(e.code==='Escape'){$('evidence').hidden=true;endTalk()}else if(e.code==='KeyE')$('answers').firstChild.click();return}if(reading){if(['Escape','KeyE','Enter'].includes(e.code))closeMail();return}if(!playing){if(['Escape','KeyE'].includes(e.code))leave();return}keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')flash();if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='Escape')pause()};
 onkeyup=e=>keys[e.code]=false;onblur=pause;document.onpointerlockchange=()=>{if(!document.pointerLockElement&&playing)pause()};
 function look(dx,dy,touch=false){let scale=sens*(touch?clamp(3.45/min(innerWidth,innerHeight),.0055,.011):.0025);yaw-=dx*scale;pitch=clamp(pitch-dy*scale*.86,-1.38,1.38)}
 document.onmousemove=e=>{if(playing&&document.pointerLockElement&&Math.hypot(e.movementX,e.movementY)<240)look(e.movementX,e.movementY)};
@@ -297,9 +386,11 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(e.pointerId===drag?.id)drag=null;if(e.pointerId===stick?.id)clearStick()};
 function openAt(x,z){
+ if(abs(x-sedan.position.x)<1.16&&abs(z-sedan.position.z)<2.43)return false;
+ if(valley)return abs(x)<6.75&&z>7&&z<30.2&&!creekBlocks.some(b=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3]);
  if(doorAngle<1.4&&abs(z+3)<.36&&abs(x-2)<.96)return false;
  if(doorAngle>=1.4&&abs(x-1.21)<.35&&z<-2.75&&z>-4.85)return false;
- return ((abs(x)<21&&abs(z)<21)||(abs(x)<6.75&&z>=20&&z<30.2))&&!blocks.some(b=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3])
+ return (abs(x)<21&&abs(z)<21)&&!blocks.some(b=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3])
 }
 function move(dt){
  let a=(+!!keys.KeyD)-(+!!keys.KeyA)+mx,b=(+!!keys.KeyS)-(+!!keys.KeyW)+mz,l=Math.hypot(a,b),s=(keys.ShiftLeft||keys.ShiftRight?5.5:3.1)*dt/max(1,l);
@@ -311,6 +402,7 @@ function move(dt){
 }
 let then=performance.now();
 function render(now){
+ if(film){movie(min(.45,(now-then)*.001));then=now;requestAnimationFrame(render);return}
  if(dialogue||inspecting){then=now;requestAnimationFrame(render);return}
  if(started&&!playing&&!renderer.shadowMap.needsUpdate){then=now;requestAnimationFrame(render);return}
  let dt=min(.09,(now-then)*.001);then=now;if(playing||!started)time+=dt;
