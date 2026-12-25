@@ -254,14 +254,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #letter.ready #mailRig{pointer-events:auto;cursor:zoom-in}
 #letter.large #mailRig{cursor:zoom-out}
 @media(max-aspect-ratio:1/1){#mailRig{width:92vw}}
+#inspect,#printView{position:fixed;inset:0;z-index:10}#printView{display:grid;place-items:center;background:#100f0ea6;backdrop-filter:blur(4px)}
+#snapshot{width:min(84vw,104dvh,700px);background:#eee2c9;padding:1.6vmin;transform:rotate(-2deg);box-shadow:2px 6px 25px #0008;color:#40362b;font:clamp(17px,4.5vmin,30px) Caveat,cursive;text-align:center}
+#print{display:block;position:static;width:100%;height:auto;margin-bottom:1vmin}
+#backWorld,#backPrint,#caption{position:absolute;z-index:2;background:#131516cc;color:#fff4de;padding:12px 16px;border:1px solid #d2b58666;border-radius:22px;top:var(--t);left:var(--l)}
+#caption{top:auto;bottom:var(--b);left:50%;transform:translateX(-50%);font-size:14px;width:max-content;max-width:90vw;pointer-events:none}
+@media(max-aspect-ratio:1/1){#snapshot{width:92vw}}
 </style></head><body>
 <canvas id="view"></canvas><div id="shade"></div>
 <div id="play" hidden><div id="task"><small>İLK İZ</small><div id="goal"></div></div><div id="tools"><button id="flash" aria-label="El feneri"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(35)"><path d="M6 7H18L15 12V22H9V12Z M12 2V5 M5 2L7 5 M19 2L17 5 M9 12H15"/></svg></button><button id="pause" aria-label="Duraklat">Ⅱ</button></div><div id="toast" hidden></div><div id="dot"></div><button id="use" hidden></button><div id="hint">WASD · Yürü　 Shift · Koş　 Boşluk · Zıpla　 Fare · Bak　 E · İncele　 F · Fener　 Esc · Menü</div><div id="pad"><div id="nub"></div></div><button id="jump">↑</button></div>
-<div id="menu"><div class="tag">NEVŞEHİR &nbsp; / &nbsp; EKİM 2006</div><h1>GÖÇÜK</h1><div id="subtitle">BENEATH THE RUBBLE</div><button id="start" disabled>Hazırlanıyor…</button><div id="options"><button id="quality">Grafik · Yüksek</button><button id="full">Tam ekran</button><button id="reset" hidden>Baştan başla</button></div><label id="sense">Hassasiyet <input id="sensitivity" type="range" min="50" max="240" step="5" value="120"><output id="percent">%120</output></label><footer><span>AKÇEÖREN &nbsp; • &nbsp; DEDENİN EVİ</span><span>ALFA &nbsp; 0.0.5</span></footer></div>
-<div id="paper" hidden><article><small id="author"></small><div id="note"></div><button id="closeNote">Kapat</button></article></div>
+<div id="menu"><div class="tag">NEVŞEHİR &nbsp; / &nbsp; EKİM 2006</div><h1>GÖÇÜK</h1><div id="subtitle">BENEATH THE RUBBLE</div><button id="start" disabled>Hazırlanıyor…</button><div id="options"><button id="quality">Grafik · Yüksek</button><button id="full">Tam ekran</button><button id="reset" hidden>Baştan başla</button></div><label id="sense">Hassasiyet <input id="sensitivity" type="range" min="50" max="240" step="5" value="120"><output id="percent">%120</output></label><footer><span>AKÇEÖREN &nbsp; • &nbsp; DEDENİN EVİ</span><span>ALFA &nbsp; 0.0.5.1</span></footer></div>
+<div id="inspect" hidden><button id="backWorld">‹ Geri</button><div id="caption"></div></div>
+<div id="printView" hidden><button id="backPrint">‹ Geri</button><div id="snapshot"><canvas id="print" width="930" height="600"></canvas>Önce çiçeğe bas, sonra sola çek. &nbsp; 1989</div></div>
 <section id="letter" hidden role="dialog" aria-label="Mektup"><div id="mailRig" role="img">
 <div id="envBack"></div><div id="flapPivot"><div id="flap"></div><div id="seal"></div></div>
 <div id="fold"><div id="upper"></div><div id="lower"></div><div id="reverse"></div></div>
 <div id="pocket"><div id="sides"></div><div id="bottomShade"><div id="bottomFold"></div></div></div></div>
 <button id="putAway" aria-label="Mektubu kaldır">×</button></section>
-<script src="three.min.js"></script><script src="materials.js?v=005"></script><script src="world.js?v=005"></script><script src="game.js?v=005"></script></body></html>
+<script src="three.min.js"></script><script src="materials.js?v=0051"></script><script src="world.js?v=0051"></script><script src="game.js?v=0051"></script></body></html>

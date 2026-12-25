@@ -2,7 +2,7 @@
 const user=V(0,0,11),keys={},mobile=matchMedia('(pointer:coarse)').matches,pad=$('pad');
 let playing=false,started=false,yaw=0,pitch=0,fall=0,step=0,walk=0,level=mobile?1:2,mx=0,mz=0,lit=false,time=0;
 let mailRead=false,hatchOpen=false,hatchAngle=0,hasKey=false,opened=false,unlocked=false,done=false,doorAngle=0,lidAngle=0,stick=null,drag=null,near=null;
-let digits=[0,0,0],sens=1.2;
+let sens=1.2;
 try{sens=Number(localStorage.gocukLook)||1.2}catch{}
 $('sensitivity').value=sens*100;
 function sensitivity(){sens=Number($('sensitivity').value)/100;$('percent').textContent='%'+$('sensitivity').value;try{localStorage.gocukLook=sens}catch{}}
@@ -11,27 +11,84 @@ function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(
 function resize(){
  cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?78:65;cam.updateProjectionMatrix();
  renderer.setPixelRatio(min(devicePixelRatio,[.72,1,1.5][level]));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=level>0;renderer.shadowMap.needsUpdate=true;grass.visible=level>0;dust.visible=level>0;
- $('quality').textContent='Grafik · '+['Düşük','Orta','Yüksek'][level];clearKeys()
+ $('quality').textContent='Grafik · '+['Düşük','Orta','Yüksek'][level];clearKeys();if(typeof inspectingState==='function'&&inspectingState())inspect()
 }
 function clearStick(){stick=null;mx=mz=0;pad.classList.remove('drag');pad.style.transform=$('nub').style.transform=''}
 function clearKeys(){for(let k in keys)keys[k]=false;clearStick();drag=null}
 onresize=resize;resize();
 function release(){playing=false;clearKeys();if(document.pointerLockElement)document.exitPointerLock();$('play').hidden=true;$('toast').hidden=true}
 function pause(){if(!playing)return;release();$('menu').hidden=false;$('start').innerHTML='Devam et <b>→</b>';$('reset').hidden=false}
-function begin(){let first=!started;started=playing=true;$('menu').hidden=$('paper').hidden=true;$('play').hidden=false;if(!mobile)canvas.requestPointerLock?.()?.catch(()=>{});if(first){if(mobile)toast('Sol altta yürü, sağda etrafa bak.');setTimeout(()=>$('hint').style.opacity=0,8200)}scan()}
+function begin(){let first=!started;started=playing=true;$('menu').hidden=true;$('play').hidden=false;if(!mobile)canvas.requestPointerLock?.()?.catch(()=>{});if(first){if(mobile)toast('Sol altta yürü, sağda etrafa bak.');setTimeout(()=>$('hint').style.opacity=0,8200)}scan()}
 $('quality').onclick=()=>{level=(level+2)%3;resize()};
 $('full').hidden=!document.documentElement.requestFullscreen;
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').textContent='Tam ekran desteklenmiyor'}};
 document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Tam ekrandan çık':'Tam ekran'};
 $('reset').onclick=()=>{location.reload()};
-$('start').onclick=$('closeNote').onclick=begin;$('pause').onclick=pause;
-function modal(title,body){release();$('author').textContent=title;$('note').innerHTML=body;$('note').scrollTop=0;$('paper').hidden=false}
-function lock(){
- modal('TAMER ÖZTÜRK  /  PİRİNÇ KİLİT','Duran saatin gösterdiği saat, kırmızı kitapların sayısı ve tavandaki kirişlerin sayısı. <div id="wheels"></div><button id="unlock">Kilidi dene</button><div id="error" role="status"></div>');
- digits.forEach((d,i)=>{let b=document.createElement('button');b.textContent=d;b.setAttribute('aria-label',['Saat','Kırmızı kitaplar','Kirişler'][i]);b.onclick=()=>{digits[i]=(digits[i]+1)%10;b.textContent=digits[i];$('error').textContent=''};$('wheels').append(b)});
- $('unlock').onclick=()=>{if(digits.join('')!=='746'){$('error').textContent='Mandal kıpırdamıyor. Rakamları dokunarak değiştir.';return}
- unlocked=true;begin();toast('Kilit açıldı.')}
+$('start').onclick=begin;$('pause').onclick=pause;
+// The print is developed from the actual chest with the latch in its open position.
+function inspectingState(){return window.readyToInspect&&inspecting}
+window.readyToInspect=true;let inspecting=false,pressed=false,grab=null,slide=0,seenPhoto=false;
+function printPhoto(){
+ const lens=new T.PerspectiveCamera(39,1.55,.05,8);
+ lens.position.set(2.24,.94,-6.48);lens.lookAt(1.97,.605,-7.53);
+ let saveX=bolt.position.x;
+ bolt.position.x=-.136;buttonPin.position.z=-.026;
+ const dim=new T.Vector2();renderer.getSize(dim);
+ const oldAspect=lens.aspect;lens.aspect=dim.x/dim.y;
+ lens.fov=2*Math.atan(Math.tan(39*PI/360)*max(1,oldAspect/lens.aspect))*180/PI;lens.updateProjectionMatrix();
+ renderer.render(scene,lens);
+ const photo=$('print'),g=photo.getContext('2d'),w=canvas.width,h=canvas.height,s=min(w/1.55,h);
+ g.drawImage(canvas,(w-s*1.55)/2,(h-s)/2,s*1.55,s,0,0,930,600);
+ let pixels=g.getImageData(0,0,930,600),data=pixels.data;
+ for(let i=0;i<data.length;i+=4){let q=(data[i]*.32+data[i+1]*.59+data[i+2]*.09)*1.08+Math.random()*19;data[i]=q+22;data[i+1]=q+12;data[i+2]=q*.89}
+ g.putImageData(pixels,0,0);bolt.position.x=saveX;buttonPin.position.z=0;
+ renderer.render(scene,cam);
+ const tex=new T.CanvasTexture(photo);tex.colorSpace=T.SRGBColorSpace;
+ surface(mat(0xffffff,tex),-.36,1.043,-7.94,.28,.18,-.16);
 }
+function photoView(){
+ release();seenPhoto=true;$('printView').hidden=false;
+}
+function inspect(){
+ release();inspecting=true;$('inspect').hidden=false;pressed=false;
+ $('caption').textContent=seenPhoto?'Fotoğrafta sürgü soldaydı.':'Tamer’in sandığı';
+ cam.position.set(2,.76,-7.47+max(.57,.68/cam.aspect));cam.lookAt(1.99,.592,-7.49);
+ torch.intensity=0;drawLatch()
+}
+function drawLatch(){
+ buttonPin.position.z=pressed?-.025:0;bolt.position.x=-slide;
+ renderer.render(scene,cam)
+}
+function leave(){
+ if(!inspecting&&$('printView').hidden)return;
+ inspecting=false;grab=null;pressed=false;if(!unlocked)slide=0;
+ $('printView').hidden=$('inspect').hidden=true;
+ drawLatch();begin()
+}
+$('backWorld').onclick=$('backPrint').onclick=leave;
+const focusArea=$('inspect');
+function projected(o){
+ const pt=o.getWorldPosition(V()).project(cam);
+ return [(1+pt.x)*innerWidth/2,(1-pt.y)*innerHeight/2]
+}
+focusArea.onpointerdown=e=>{
+ if(!inspecting||e.target.closest('button'))return;
+ const dist=o=>{let [x,y]=projected(o);return Math.hypot(e.clientX-x,e.clientY-y)};
+ const size=max(29,min(innerWidth,innerHeight)*.119);
+ if(dist(buttonPin.children[0])<size){pressed=true;drawLatch();$('caption').textContent='Çıt.'}
+ else if(dist(bolt.children[2])<size*1.33){
+ if(!pressed){$('caption').textContent='Sürgü takılıyor. Sağdaki çiçekli parça oynuyor.';return}
+ focusArea.setPointerCapture(e.pointerId);grab={id:e.pointerId,x:e.clientX,initial:slide,span:max(31,(projected(buttonPin.children[0])[0]-projected(bolt.children[2])[0])*.385)};
+ }else $('caption').textContent='Pirinç parçaların üzerinde aşınma izleri var.'
+};
+focusArea.onpointermove=e=>{
+ if(!grab||grab.id!==e.pointerId)return;
+ slide=clamp(grab.initial+(grab.x-e.clientX)/grab.span*.136,0,.136);
+ if(slide>=.123){slide=.136;unlocked=true;grab=null;leave();toast('Sürgü açıldı.');return}
+ drawLatch()
+};
+focusArea.onpointercancel=focusArea.onlostpointercapture=focusArea.onpointerup=()=>{if(grab){grab=null;$('caption').textContent='Sürgüyü sola çek.'}};
+
 // Envelope and creased sheets. All fonts and paper fibres are local.
 const reader=$('letter'),rig=$('mailRig');
 const notes=[
@@ -117,7 +174,8 @@ function scan(){
  }
  if(!opened)item(2,-2.8,1.95,hasKey?'Kapıyı aç':'Kapıyı dene',()=>{if(hasKey)opened=true;else toast(mailRead?'Annem anahtarın yerini mektuba yazmıştı.':'Kilitli. Annem posta kutusuna bir şey bırakacaktı.')})
  }else{
- if(!unlocked||lidAngle>1.2)item(2,-7.52,1.95,!unlocked?'Kilidi incele':done?'Mektubu tekrar oku':'Zarfı al',!unlocked?lock:()=>openMail(1));
+ item(-.36,-7.78,1.65,'Fotoğrafı incele',photoView);
+ if(!unlocked||lidAngle>1.2)item(2,-7.52,1.95,!unlocked?'Sandığa yaklaş':done?'Mektubu tekrar oku':'Zarfı al',!unlocked?inspect:()=>openMail(1));
  }
  near=items.sort((a,b)=>a.d-b.d)[0];$('use').hidden=!near;if(near)$('use').textContent=(mobile?'':'E  ·  ')+near.label;
  let g=done?'Yeni iz · Kuru Dere’deki çoban':unlocked?'Sandıkta bir zarf var.':opened?'Tamer’in araştırmasını çöz.':hasKey?'Dedenin evine gir.':mailRead?'Annenin tarif ettiği yeri bul.':'Dedenin evine gir.';
@@ -128,7 +186,7 @@ $('use').onclick=interact;
 function jump(){if(playing&&user.y<=0)fall=4.25}
 function flash(){lit=!lit;$('flash').classList.toggle('active',lit)}
 $('jump').onpointerdown=jump;$('flash').onclick=flash;
-onkeydown=e=>{if(e.repeat)return;if(reading){if(['Escape','KeyE','Enter'].includes(e.code))closeMail();return}if(!playing){if(!$('paper').hidden&&['Escape','KeyE'].includes(e.code))begin();return}keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')flash();if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='Escape')pause()};
+onkeydown=e=>{if(e.repeat)return;if(reading){if(['Escape','KeyE','Enter'].includes(e.code))closeMail();return}if(!playing){if(['Escape','KeyE'].includes(e.code))leave();return}keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')flash();if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='Escape')pause()};
 onkeyup=e=>keys[e.code]=false;onblur=pause;document.onpointerlockchange=()=>{if(!document.pointerLockElement&&playing)pause()};
 function look(dx,dy,touch=false){let scale=sens*(touch?clamp(3.45/min(innerWidth,innerHeight),.0055,.011):.0025);yaw-=dx*scale;pitch=clamp(pitch-dy*scale*.86,-1.38,1.38)}
 document.onmousemove=e=>{if(playing&&document.pointerLockElement&&Math.hypot(e.movementX,e.movementY)<240)look(e.movementX,e.movementY)};
@@ -172,6 +230,7 @@ function move(dt){
 }
 let then=performance.now();
 function render(now){
+ if(inspecting){then=now;requestAnimationFrame(render);return}
  if(started&&!playing&&!renderer.shadowMap.needsUpdate){then=now;requestAnimationFrame(render);return}
  let dt=min(.09,(now-then)*.001);then=now;if(playing||!started)time+=dt;
  if(playing){
@@ -186,4 +245,4 @@ function render(now){
  torch.position.copy(cam.position);torch.target.position.copy(cam.position).add(cam.getWorldDirection(V()));torch.intensity=lit?52:0;
  renderer.render(scene,cam);requestAnimationFrame(render)
 }
-Promise.all(loads).then(()=>{render(performance.now());$('start').innerHTML='Oyuna başla <b>→</b>';$('start').disabled=false;});
+Promise.all(loads).then(()=>{printPhoto();render(performance.now());$('start').innerHTML='Oyuna başla <b>→</b>';$('start').disabled=false;});

@@ -67,23 +67,50 @@ let land=new T.PlaneGeometry(170,170,222,222).rotateX(-PI/2),pos=land.attributes
 for(let i=0;i<pos.count;i++){let x=pos.getX(i),z=pos.getZ(i),v=road(x,z);pos.setY(i,height(x,z));let c=new T.Color(0xffe4c2).lerp(new T.Color(0x9a995d),clamp((v-1.3+rand()*.6)*.75,0,1)).multiplyScalar((R(.83,1.2)+.12*sin(x*2+z))*(1-.28*Math.exp(-((v-.83)**2)*12)));colors.push(c.r,c.g,c.b)}
 paint(land,colors);let floor=add(land,new T.MeshStandardMaterial({map:mud,bumpMap:mud,bumpScale:.042,vertexColors:true}),0,0,0);floor.castShadow=false;
 // Eroded layers of volcanic tuff. A single mesh covers the horizon.
+// Recessed gullies are cut into three continuous valley walls.
 const ridges=[],rColors=[],ruv=[],indices=[];
-function ridge(x,z,r,h,chimney){
- let start=ridges.length/3,n=chimney?28:18,m=chimney?28:16;
- for(let j=0;j<=m;j++)for(let k=0;k<=n;k++){
- let a=k*2*PI/n,t=j/m,f=sin(6*a+x)+.52*sin(11*a+z)+.31*cos(16*a+x*.65),tilt=sin(3*a+z)*.015;
- let dw=.83+.18*sin(a*3+x)+.1*cos(2*a+z)+.10*f;
- let cap=clamp((t-.8)*16,0,1),profile=chimney?(.175+.91*pow(max(0,1-t*1.3),1.86)+.135*cap-.3*pow(t,23)):(.08+.99*pow(1-t,.65));
- let width=r*dw*(profile+.018*sin(t*24+x)+.009*cos(t*37+z));if(j===m)width=0;
- let y=h*(t+tilt*(1-t)+.006*f)-3;
- ridges.push(x+width*cos(a)+r*t*.13*sin(z),y,z+width*sin(a));
- let light=(.96+.11*f+.08*sin(2.7*y)+.06*sin(y*8.2)+.045*cos(a*12))*(1-(chimney?.68:.07)*cap);
- rColors.push(light,light*(.92+.09*sin(y)),light*(.9+.1*cos(y)));
- ruv.push(k/n*3,t*2);
- if(k<n&&j<m){let b=start+j*(n+1)+k;indices.push(b,b+n+1,b+1,b+1,b+n+1,b+n+2)}
- }}
-for(let i=0;i<57;i++){let a=i*2.4,r=R(56,80);ridge(r*sin(a),r*cos(a),R(12,25),R(11,24),false)}
-for(let i=0;i<41;i++){let a=i*2.4,r=R(32,49);ridge(r*sin(a),r*cos(a),R(3,9),R(8,21),i%4!==1)}
+function strip(n,m,point,reverse=false){
+ const base=ridges.length/3;
+ for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){
+  let [x,y,z,l]=point(i*2*PI/n,j/m,j);
+  ridges.push(x,y,z);rColors.push(l,l*(.90+.065*sin(y)),l*(.83+.07*cos(y*.73)));ruv.push(i/n*n/14,y*.093);
+  let b=base+j*(n+1)+i;if(i<n&&j<m)indices.push(...(reverse?[b,b+1,b+n+1,b+1,b+n+2,b+n+1]:[b,b+n+1,b+1,b+1,b+n+1,b+n+2]))
+ }
+}
+for(let k=0;k<3;k++)strip(560,25,(a,t)=>{
+ const p=a+k*1.936,g=.6*sin(5*p)+.3*cos(9*p)+.13*sin(21*p);
+ const ribs=abs(sin(24*p+1.6*sin(p*7)+.6*cos(15*p)))**.57;
+ const crest=k===0?6.3+5*g+2.7*ribs:12+k*4.2+g*7+2*cos(16*p)+ribs;
+ const y=-3+(crest+3)*t,s=sin(y*2.4+.6*cos(a*4)),fold=cos(51*p)+.5*sin(92*p);
+ const radius=40+24*k+6*sin(7*p)+15*t**.59-6*ribs+fold*.8+.35*s+12*max(0,t-.88);
+ return [radius*cos(a),y,radius*sin(a),.68+.29*ribs+.07*fold+.045*s+.07*cos(y*.95)]
+},true);
+// Broad joined pedestals; only a few have a separate slab of harder rock.
+function outcrop(x,z,r,h,cap){
+ const phase=x*.49+z,lean=sin(phase)*.16;
+ function profile(a,t){
+ const furrow=abs(sin(5*a+phase+.65*cos(3*a)));
+ const f=1+.115*sin(3*a+phase)+.075*cos(a*7)+.16*furrow;
+ const w=r*f*(.95*(1-t)**1.44+(cap?.19:.034)+.017*sin(t*25));
+ const y=t*h+.19*sin(3*a+phase)*t-.3;
+ return [x+w*cos(a)+lean*r*t,y,z+.78*w*sin(a),.77+.19*furrow+.065*cos(3*y)+.055*sin(8*a)]
+ }
+ strip(32,20,(a,t)=>profile(a,t));
+ const width=cap?.33:.034;
+ strip(32,5,(a,t,j)=>{
+ let b=profile(a,1),f=r*width*[.48,1,1.03,.87,.49,0][j]*(1+.14*sin(3*a)+.09*cos(7*a+phase));
+ let dx=f*cos(a),dz=.75*f*sin(a);
+ return [x+lean*r+dx,b[1]+(cap?1.1:.42)*[-.53,-.16,.07,.33,.58,.72][j]+dx*.125,z+dz,cap?.27+.12*t+.08*cos(a*3):.85]
+ })
+}
+for(let a of [.34,1.52,2.85,4.04,5.65]){
+ const cx=39*cos(a),cz=39*sin(a);
+ for(let j=-2;j<=2;j++){
+ let x=cx-j*4.6*sin(a),z=cz+j*4.6*cos(a);
+ outcrop(x,z,6.1+1.4*cos(j+a),9.1+2.7*cos(j*1.29+a)+1.7*sin(j*5+a*3),j===0||j===-1&&a>3)
+ }
+}
+for(let i=0;i<294;i++)rand();
 let rangeGeo=new T.BufferGeometry();rangeGeo.setAttribute('position',new T.Float32BufferAttribute(ridges,3));rangeGeo.setAttribute('uv',new T.Float32BufferAttribute(ruv,2));rangeGeo.setIndex(indices);paint(rangeGeo,rColors);
 let rangeObj=add(rangeGeo,new T.MeshLambertMaterial({map:maps.tuff,vertexColors:true}),0,0,0);rangeObj.castShadow=false;
 
@@ -157,6 +184,30 @@ function fillChest(){
 }
 
 let chestLetter;
+// Keeper on the lid, sliding bolt and spring catch on the body
+const bolt=new T.Group(),buttonPin=new T.Group();
+const antique=mat(0x805026),polished=mat(0xd6a458);
+polished.metalness=.24;polished.roughness=.43;
+function makeLatch(){
+ scene.add(bolt,buttonPin);
+ box(antique,1.897,.568,-7.533,.474,.212,.028);
+ box(iron,1.91,.58,-7.509,.398,.071,.019);
+ for(let x of [1.69,2.102])for(let y of [.49,.644]){
+ post(brass,x,y,-7.509,.01,.018).rotation.x=PI/2;box(dark,x,y,-7.498,.012,.002,.003)
+ }
+ lid.add(box(antique,.079,-.014,.916,.115,.247,.026));
+ lid.add(box(brass,.079,-.13,.947,.116,.114,.065));
+ for(let x of [1.765,1.955]){box(antique,x,.58,-7.468,.048,.115,.08);box(brass,x,.58,-7.425,.045,.092,.007)}
+ bolt.add(post(polished,1.955,.581,-7.471,.024,.36).rotateZ(PI/2));
+ bolt.add(post(antique,1.899,.581,-7.427,.018,.083).rotateX(PI/2));
+ bolt.add(post(polished,1.899,.581,-7.381,.043,.021).rotateX(PI/2));
+ bolt.add(add(new T.TorusGeometry(.029,.003,6,30),antique,1.899,.581,-7.369));
+ box(antique,2.235,.583,-7.523,.124,.142,.03);
+ buttonPin.add(post(polished,2.235,.583,-7.485,.051,.054).rotateX(PI/2));
+ buttonPin.add(add(new T.TorusGeometry(.036,.0035,6,32),antique,2.235,.583,-7.456));
+ for(let i=0;i<8;i++){let a=PI*i/4;buttonPin.add(add(blob,antique,2.235+.02*cos(a),.583+.02*sin(a),-7.454,.006,.013,.004).rotateZ(a-PI/2))}
+}
+
 const hinge=new T.Group(),lid=new T.Group();scene.add(hinge,lid);hinge.position.set(1.19,0,-2.99);lid.position.set(2,.72,-8.39);
 function structure(){
  for(let [x,z,w,d] of [[-.7,-3,3.6,.32],[4.7,-3,3.6,.32],[-2.34,-6,.32,6],[6.34,-6,.32,6],[2,-8.84,9,.32]]){
@@ -201,7 +252,7 @@ function structure(){
  for(let z of [-8.39,-7.6])box(wood,2,.44,z,1.65,.58,.1);
  lid.add(box(wood,0,.08,.4,1.75,.16,.94));
  for(let x of [-.59,.59]){lid.add(box(brass,x,.086,.4,.09,.19,.96));box(brass,2+x,.44,-7.53,.09,.57,.03)}
- box(brass,2,.59,-7.51,.31,.24,.046);box(iron,2,.59,-7.48,.045,.1,.04);
+ makeLatch();box(cream,-.36,1.036,-7.94,.318,.009,.222).rotation.y=-.16;
  fillChest();
  for(let x of [-.88,4.88]){box(dark,x,1.48,-3.19,1.46,1.74,.09);box(bulb,x,1.48,-3.245,1.27,1.58,.06);box(dark,x,1.48,-3.29,.065,1.61,.07);box(dark,x,1.48,-3.29,1.29,.065,.07)}
 }
