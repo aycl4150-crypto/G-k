@@ -273,10 +273,30 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #place,#skip{position:absolute;top:var(--t);background:#131411a8;padding:10px 14px;border-radius:20px}
 #place{left:var(--l);transition:opacity 1s;font-size:10px}
 #skip{right:var(--r);font-size:14px}
-</style></head><body>
-<canvas id="evidence" hidden></canvas><section id="lines" hidden><small id="who"></small><div id="words"></div><div id="answers"></div></section><section id="cinema" hidden><small id="place"></small><button id="skip">Atla ›</button><small id="speaker"></small><div id="subtitleLine"></div></section><canvas id="view"></canvas><div id="shade"></div>
+</style><style>
+#choices{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+#choices button,#ending button,#answers button{font:14px Arial;border:1px solid #e7c7948c;background:#151714e8;padding:11px 16px;border-radius:5px;min-height:41px}
+#choices button:hover,#answers button:hover,#ending button:hover{background:#785234}
+#countdown{background:#edbd77;height:3px;width:min(420px,80vw);margin-top:9px;transform-origin:left}
+#palm,#ending{position:fixed;inset:0;display:grid;place-items:center;background:#1f100733;pointer-events:none;z-index:12}
+#palm svg{height:68dvh;width:min(96vw,690px);margin-bottom:20dvh;filter:drop-shadow(0 16px 22px #1a090880)}
+#palm path.ink{stroke-dasharray:700;stroke-dashoffset:700;animation:write9 3.5s ease forwards}
+@keyframes write9{to{stroke-dashoffset:0}}
+#ending{z-index:27;color:#ffefd8;background:linear-gradient(#14120e22,#0c0c0af5);pointer-events:auto;text-align:center;align-items:end;padding-bottom:8vh}
+#endTitle{font:clamp(36px,8vmin,72px) Georgia;margin:8px}
+#epilogue{font:italic clamp(16px,4vmin,23px) Georgia;margin:0 12px 22px}
+@media(max-height:440px),(max-width:480px){#choices button,#answers button{font-size:13px;min-height:36px;padding:7px 10px}#subtitleLine,#words{font-size:16px}}
+</style>
+</head><body><div id="palm" hidden><svg viewBox="0 0 600 430">
+<defs><radialGradient id="skin"><stop stop-color="#f9d6a8"/><stop offset=".8" stop-color="#d69c71"/><stop offset="1" stop-color="#b3714c"/></radialGradient></defs>
+<g transform="rotate(-9 300 220)"><path fill="url(#skin)" stroke="#975939" stroke-width="3" d="M215 458L219 358Q210 331 172 295L95 216C77 190 102 171 126 185L196 230Q210 237 206 210L179 86Q176 51 207 61Q220 64 225 89L251 181L246 44Q249 7 278 26Q287 33 288 61L302 174L316 52Q322 24 346 38Q358 44 352 80L342 186L372 102Q386 71 406 95Q414 105 402 139L379 226Q372 322 339 356L347 466Z"/>
+<path fill="none" stroke="#93492f66" stroke-width="3" d="M199 236Q256 251 261 321M237 205Q305 226 363 200M237 299Q280 278 346 287M231 346Q283 358 331 343M193 119l25 -4M251 101l28 -2M317 103l23 3M373 139l21 6"/>
+<path class="ink" fill="none" stroke="#293e63" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.2" d="M248 238Q226 220 225 254Q226 279 247 260M235 267l4 5l-6 4 M258 235l1 30 M270 264l2 -31l19 32l-1 -32 M301 264l11 -34l11 35M305 253l12 -1 M333 263l1 -32q28 -2 2 16l17 17"/></g></svg></div>
+<section id="ending" hidden><div><small>GÖÇÜK &nbsp; / &nbsp; SON</small><div id="endTitle"></div><div id="epilogue"></div><button id="replay">Kutudan devam et</button> <button id="newRun">Baştan başla</button></div></section>
+
+<canvas id="evidence" hidden></canvas><section id="lines" hidden><small id="who"></small><div id="words"></div><div id="answers"></div><div hidden id="countdown"></div></section><section id="cinema" hidden><small id="place"></small><button id="skip">Atla ›</button><small id="speaker"></small><div id="subtitleLine"></div><div id="choices"></div></section><canvas id="view"></canvas><div id="shade"></div>
 <div id="play" hidden><div id="task"><small>İLK İZ</small><div id="goal"></div></div><div id="tools"><button id="flash" aria-label="El feneri"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(35)"><path d="M6 7H18L15 12V22H9V12Z M12 2V5 M5 2L7 5 M19 2L17 5 M9 12H15"/></svg></button><button id="pause" aria-label="Duraklat">Ⅱ</button></div><div id="toast" hidden></div><div id="dot"></div><button id="use" hidden></button><div id="hint">WASD · Yürü　 Shift · Koş　 Boşluk · Zıpla　 Fare · Bak　 E · İncele　 F · Fener　 Esc · Menü</div><div id="pad"><div id="nub"></div></div><button id="jump">↑</button></div>
-<div id="menu"><div class="tag">NEVŞEHİR &nbsp; / &nbsp; EKİM 2006</div><h1>GÖÇÜK</h1><div id="subtitle">BENEATH THE RUBBLE</div><button id="start" disabled>Hazırlanıyor…</button><div id="options"><button id="quality">Grafik · Yüksek</button><button id="full">Tam ekran</button><button id="reset" hidden>Baştan başla</button></div><label id="sense">Hassasiyet <input id="sensitivity" type="range" min="50" max="240" step="5" value="120"><output id="percent">%120</output></label><footer><span>AKÇEÖREN &nbsp; • &nbsp; DEDENİN EVİ</span><span>ALFA &nbsp; 0.0.7</span></footer></div>
+<div id="menu"><div class="tag">NEVŞEHİR &nbsp; / &nbsp; EKİM 2006</div><h1>GÖÇÜK</h1><div id="subtitle">HİKÂYE MODU</div><button id="start" disabled>Hazırlanıyor…</button><div id="options"><button id="quality">Grafik · Yüksek</button><button id="full">Tam ekran</button><button id="reset" hidden>Baştan başla</button></div><label id="sense">Hassasiyet <input id="sensitivity" type="range" min="50" max="240" step="5" value="120"><output id="percent">%120</output></label><footer><span>AKÇEÖREN &nbsp; • &nbsp; DEDENİN EVİ</span><span>ALFA &nbsp; 0.0.8</span></footer></div>
 <div id="inspect" hidden><button id="backWorld">‹ Geri</button><div id="caption"></div></div>
 <div id="printView" hidden><button id="backPrint">‹ Geri</button><div id="snapshot"><canvas id="print" width="930" height="600"></canvas>Önce çiçeğe bas, sonra sola çek. &nbsp; 1989</div></div>
 <section id="letter" hidden role="dialog" aria-label="Mektup"><div id="mailRig" role="img">
@@ -284,4 +304,4 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div id="fold"><div id="upper"></div><div id="lower"></div><div id="reverse"></div></div>
 <div id="pocket"><div id="sides"></div><div id="bottomShade"><div id="bottomFold"></div></div></div></div>
 <button id="putAway" aria-label="Mektubu kaldır">×</button></section>
-<script src="three.min.js"></script><script src="materials.js?v=0070"></script><script src="world.js?v=0070"></script><script src="game.js?v=0070"></script></body></html>
+<script src="three.min.js"></script><script src="materials.js?v=0080"></script><script src="world.js?v=0080"></script><script src="game.js?v=0080"></script></body></html>

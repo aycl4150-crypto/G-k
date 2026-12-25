@@ -627,3 +627,89 @@ scatter(blob,mat(0x8d8648),1800,(o,i)=>{let s=R(0,374);o.position.set(bend(s)+(i
 scatter(cube,cream,53,(o,i)=>{let s=i*6;o.position.set(bend(s)+(i%2?1:-1)*3.24,.33,-s);o.scale.set(.13,.89,.13)});
 scatter(cube,mat(0xbc3121),53,(o,i)=>{let s=i*6;o.position.set(bend(s)+(i%2?1:-1)*3.24,.61,-s);o.scale.set(.133,.128,.134)});
 }
+// The old scales and the west gallery share the village coordinate system.
+const depot=new T.Group(),gallery=new T.Group(),family=new T.Group(),falling=new T.Group();
+scene.add(depot,gallery,family);gallery.add(falling);
+depot.visible=gallery.visible=family.visible=false;
+const storyFog=scene.fog.color.clone(),ambient9=scene.children.find(o=>o.isHemisphereLight);
+const friend9=new T.Group();
+scene.add(friend9);friend9.visible=false;
+{
+ const sphere=new T.SphereGeometry(1,16,12),skin=mat(0xb67c55),hair=mat(0x241e1a),jean=mat(0x343840);
+ function oval(root,m,...args){let o=add(sphere,m,...args);root.add(o);return o}
+ function actor(root,coat,grey=false){
+ let p=new T.Group();root.add(p);
+ oval(p,coat,0,1.083,0,.249,.37,.161);
+ oval(p,skin,0,1.54,0,.117,.159,.122);
+ oval(p,grey?cream:hair,0,1.638,-.023,.132,.086,.134);
+ oval(p,grey?cream:hair,0,1.56,-.073,.12,.122,.077);
+ oval(p,skin,0,1.507,.115,.024,.035,.028);
+ oval(p,skin,0,1.387,0,.076,.074,.067);
+ oval(p,jean,0,.812,0,.224,.105,.154);
+ oval(p,hair,0,1.47,.111,.036,.006,.005);
+ for(let i of [-1,1]){
+ oval(p,skin,i*.114,1.54,0,.021,.039,.024);
+ oval(p,hair,i*.045,1.558,.113,.013,.008,.007);
+ oval(p,hair,i*.05,1.584,.112,.033,.007,.006);
+ oval(p,jean,i*.114,.463,0,.107,.424,.117);
+ oval(p,hair,i*.122,.068,.046,.099,.068,.169);
+ oval(p,coat,i*.235,1.056,.014,.078,.298,.093).rotation.z=i*.095;
+ oval(p,skin,i*.26,.779,.026,.054,.083,.057);
+ }
+ p.add(box(cream,0,1.157,.152,.011,.505,.014));return p
+ }
+ actor(friend9,teal);
+ for(let i=0;i<6;i++){
+ let a=actor(family,[aged,teal,bronze,patina,fired,iron][i],i>=2);
+ a.position.set((i-2.5)*.59,0,-.27+abs(i-2.5)*.13);a.rotation.y=(2.5-i)*.13;a.scale.setScalar([.98,1,.96,.93,.92,.99][i])
+ }
+ family.position.set(1,0,1.5);
+ function label(root,str,x,y,z,w,h,bg='#24433f',ink='#f2dbc0'){
+ const m=painted(g=>{g.fillStyle=bg;g.fillRect(0,0,768,170);g.strokeStyle=g.fillStyle=ink;g.lineWidth=4;g.strokeRect(8,8,752,154);g.textAlign='center';g.font='bold 86px Georgia';g.fillText(str,384,114,714)},768,170);
+ root.add(surface(m,x,y,z,w,h,0,false))
+ }
+ function b(...args){depot.add(box(...args))}
+ b(stone,0,1.72,-5,13,3.7,.45);
+ for(let x of [-6.28,6.28])b(stone,x,1.72,-1,.44,3.7,8);
+ b(wood,0,3.56,-1,13.4,.26,8.6);
+ for(let x of [-5.76,-1.95,1.95,5.76]){b(wood,x,1.7,2.8,.19,3.55,.19);b(wood,x,3.3,-1,.2,.26,8.2)}
+ label(depot,'AKÇEÖREN   •   KANTAR',0,3.05,3.04,3.72,.72);
+ b(iron,0,.021,5.37,3.38,.09,5);
+ for(let i=0;i<18;i++)b(aged,0,.072,3.05+i*.269,3.32,.02,.024);
+ for(let x of [-3.72,3.72]){
+ b(wood,x,.83,-3.64,3.5,.112,1.24);
+ for(let i of [-1,1])for(let j of [-1,1])b(aged,x+1.51*i,.4,-3.64+j*.45,.14,.83,.14);
+ for(let i=0;i<4;i++){b(wood,x,.99+i*.45,-4.46,3.59,.07,.44);
+ for(let j=0;j<8;j++){b([teal,aged,dark,bronze][(i+j)%4],x-1.48+j*.418,1.208+i*.45,-4.41,.39,.35,.33);b(cream,x-1.48+j*.418,1.23+i*.45,-4.238,.22,.076,.012)}}
+ label(depot,x<0?'KANTAR FİŞLERİ':'SEVK DEFTERİ',x,2.98,-4.39,2.45,.51);
+ b(x<0?teal:fired,x,.933,-3.45,.79,.099,.53);b(cream,x,.989,-3.45,.725,.016,.476);
+ for(let i=0;i<7;i++)b(aged,x,.998,-3.61+i*.048,.58,.002,.006);
+ }
+ b(dark,0,1.38,-4.7,2.93,2.85,.12);b(cream,0,1.65,-4.59,2.57,1.72,.06);
+ for(let i=0;i<11;i++)b(aged,0,1.06+i*.116,-4.55,2.15,.007,.01);
+ label(depot,'1989',0,2.82,-4.46,1.1,.26);
+ batch(depot);
+ const caveRock=mat(0x9f8569,maps.tuff),plank=mat(0x72573e,maps.timber),geo=new T.IcosahedronGeometry(1,1);
+ function rock(x,y,z,w,h,d,root=gallery){let a=add(geo,caveRock,x,y,z,w,h,d);root.add(a);a.rotation.z=R(-.18,.18)}
+ gallery.add(box(caveRock,0,4.79,0,14,1,27),box(caveRock,0,2,-10,13,7,1),box(caveRock,0,2,11,13,7,1));
+ for(let i=-10;i<=11;i+=2){
+ rock(0,4.93,i,6.2,1.51,3.2);
+ for(let j of [-1,1]){
+ rock(j*5.02,1.19,i,2.12,R(3,4),2.85);
+ for(let n=0;n<7;n++)rock(j*R(2.21,3.2),.02,i+R(-1,1),R(.1,.58),R(.1,.47),.42)
+ }}
+ for(let z of [7,2,-3,-7]){
+ for(let j of [-1,1])gallery.add(box(plank,j*2.35,1.65,z,.246,3.54,.31));
+ gallery.add(box(plank,0,3.16,z,5.34,.32,.38))
+ }
+ for(let i of [-1,1])gallery.add(box(iron,i*.72,.007,0,.079,.077,21));
+ for(let i=-10;i<11;i++)gallery.add(box(wood,0,-.04,i,1.93,.079,.21));
+ label(gallery,'BATI   /   2',0,3.12,2.22,1.86,.37,'#5b311e');
+ for(let i=0;i<52;i++)rock(R(-3,3),R(.1,1.47),R(-9.7,-8.2),R(.45,1.22),R(.34,1.03),R(.51,1.18));
+ for(let i=0;i<33;i++)rock(R(-2.7,2.7),R(.1,2.61),R(-4.2,-3.5),.94,1.11,.98,falling);
+ falling.position.y=8;
+ gallery.add(box(teal,0,.26,-6.94,.78,.51,.52),box(aged,0,.535,-6.94,.83,.075,.56),box(brass,0,.38,-6.65,.135,.119,.041));
+ const light=new T.PointLight(0xffb867,32,9);light.position.set(.58,1.97,-6.15);gallery.add(light);
+ const blue=new T.PointLight(0x91b6db,42,12);blue.position.set(-1,2.46,7.2);gallery.add(blue);
+ batch(gallery)
+}
