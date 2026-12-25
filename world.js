@@ -55,6 +55,74 @@ function spire(x,z,r,h){
 for(let i=0;i<95;i++){let a=i*2.4,r=R(45,91);spire(r*sin(a),r*cos(a),R(6,17),R(8,26))}
 for(let i=0;i<13;i++)spire(-23+i*3.6,-R(30,45),R(3,6),R(8,16));
 // House facade, roof and joinery
+// Local painted materials. Use a separate seed to keep the landscape identical.
+function painted(draw,w=768,h=480){
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const g=c.getContext('2d');let seed=701;const random=()=>((seed=16807*seed%2147483647)/2147483647);
+ draw(g,random);
+ const d=g.getImageData(0,0,w,h);for(let i=0;i<d.data.length;i+=4){let n=(random()-.5)*28;for(let j=0;j<3;j++)d.data[i+j]+=n}g.putImageData(d,0,0);
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return mat(0xffffff,t)
+}
+function surface(m,x,y,z,w,h,angle=0,flat=true){
+ const a=add(new T.PlaneGeometry(w,h),m,x,y,z);a.rotation.order='YXZ';a.rotation.set(flat?-PI/2:0,angle,0);a.castShadow=false;return a
+}
+function letterModel(x,y,z,lying){
+ const root=new T.Group();scene.add(root);root.position.set(x,y,z);
+ root.rotation.order='YXZ';root.rotation.set(lying?-PI/2:-1.02,lying?-.21:0,0);
+ const paper=painted((g,r)=>{
+ let gradient=g.createLinearGradient(0,0,260,480);gradient.addColorStop(0,'#dbbf8a');gradient.addColorStop(.6,'#ffefca');gradient.addColorStop(1,'#ceac75');
+ g.fillStyle=gradient;g.fillRect(0,0,768,480);
+ for(let i=0;i<2000;i++){g.fillStyle='#92603218';g.fillRect(r()*768,r()*480,r()*14,1.5)}
+ function panel(pts,color){
+ g.fillStyle=color;g.beginPath();for(const [a,b] of pts)g.lineTo(a,b);g.closePath();g.shadowColor='#47290ca0';g.shadowBlur=14;g.shadowOffsetY=6;g.fill();g.strokeStyle='#af875e';g.lineWidth=2;g.stroke()}
+ panel([[0,480],[355,184],[413,184],[768,480]],'#ecd6aa');
+ panel([[0,0],[768,0],[399,290],[369,290]],lying?'#f1dfb4':'#fff1d4');
+ g.fillStyle='#694831';g.font='italic 54px Georgia';g.fillText('Alperen’e',462,416);
+ });
+ root.add(box(cream,0,0,0,.223,.139,.004));
+ const front=surface(paper,0,0,.0023,.223,.139,0,false);root.add(front);
+ let wax=mat(0x932d1b);wax.roughness=.39;
+ root.add(post(wax,0,-.013,.0045,.015,.005).rotateX(PI/2));
+ root.add(add(new T.TorusGeometry(.011,.0017,6,24),mat(0xb64023),0,-.013,.007));
+ return root
+}
+function fillChest(){
+ // Blanket, journals, a parcel of field notes and a rolled survey.
+ const rug=painted((g,r)=>{
+ g.fillStyle='#703426';g.fillRect(0,0,768,480);
+ for(let i=0;i<8;i++){g.strokeStyle=i%2?'#e5b776':'#2c4d4b';g.lineWidth=7;g.strokeRect(8+i*8,8+i*8,752-i*16,464-i*16)}
+ for(let i=0;i<6;i++){g.save();g.translate(110+i*110,240);g.rotate(.7854);g.fillStyle='#d9b06d';g.fillRect(-38,-38,76,76);g.fillStyle='#77321e';g.fillRect(-26,-26,52,52);g.restore()}
+ for(let i=0;i<480;i+=3){g.fillStyle='#28131130';g.fillRect(0,i,768,1)}
+ });
+ box(rug,2,.337,-8,1.46,.182,.65);
+ const ink=mat(0x1e3937),leather=mat(0x63271b),pages=mat(0xd9bc89);
+ function book(x,y,z,w,h,d,m){
+ box(m,x,y+.006,z,w,.012,d);box(pages,x,y+h/2,z,w-.018,h-.024,d-.018);box(m,x,y+h-.006,z,w,.012,d);
+ box(m,x-w/2+.01,y+h/2,z,.023,h,d);
+ for(let side of [-1,1])box(brass,x-w/2+.01,y+h/2,z+side*d*.32,.026,h+.002,.009)
+ }
+ for(let i=0;i<3;i++)book(1.51,.428+i*.064,-8,.394,.064,.51,[leather,dark,ink][i]);
+ const diary=painted(g=>{g.fillStyle='#25413d';g.fillRect(0,0,768,480);g.strokeStyle=g.fillStyle='#c8a365';g.lineWidth=3;g.strokeRect(24,24,720,432);g.strokeRect(36,36,696,408);g.textAlign='center';g.font='bold 62px Georgia';g.fillText('T. ÖZTÜRK',384,194);g.font='50px Georgia';g.fillText('1989',384,305)});
+ surface(diary,1.522,.621,-8,.34,.44);
+ book(1.977,.428,-8,.48,.085,.55,dark);
+ book(1.977,.513,-8,.47,.097,.535,leather);
+ for(let j=0;j<8;j++)box(j%2?pages:cream,1.98,.613+j*.006,-8,.413,.006,.45).rotation.y=.022*sin(j*3.6);
+ for(let dx of [-.166,.166])box(dark,1.98+dx,.661,-8,.006,.004,.456);
+ chestLetter=letterModel(1.98,.663,-7.977,true);
+ // Vintage camera with metal lens, viewfinder and leather body
+ book(2.424,.428,-8.03,.372,.079,.49,ink);
+ box(iron,2.42,.57,-7.96,.263,.126,.169);box(mat(0x948975),2.42,.57,-8.027,.27,.129,.044);
+ post(iron,2.42,.643,-7.94,.068,.036);post(brass,2.42,.664,-7.94,.064,.006);post(iron,2.42,.673,-7.94,.058,.014);post(mat(0x203b4a),2.42,.681,-7.94,.042,.004);
+ box(glaze,2.426,.64,-8.026,.06,.012,.027);post(iron,2.51,.64,-8.026,.022,.012);
+ const photo=painted((g,r)=>{g.fillStyle='#ffefd4';g.fillRect(0,0,768,480);g.fillStyle='#c6bb9f';g.fillRect(32,32,704,390);for(let i=0;i<12;i++){g.beginPath();let x=80+i*52;g.moveTo(x-48,398);g.lineTo(x,70+r()*170);g.lineTo(x+55,398);g.fillStyle=i%2?'#88755e':'#675748';g.fill()}g.fillStyle='#493831';g.fillRect(32,364,704,58)});
+ surface(photo,2.43,.508,-8.18,.191,.117,-.09);
+ for(let j=0;j<2;j++){
+ const x=2.655;post(pages,x,.481+j*.105,-8,.053,.565).rotateX(PI/2);
+ for(let s of [-1,1])post(dark,x,.481+j*.105,-8+s*.136,.055,.014).rotateX(PI/2);
+ add(new T.TorusGeometry(.032,.005,5,16),cream,x,.481+j*.105,-7.716)
+ }
+}
+
 let chestLetter;
 const hinge=new T.Group(),lid=new T.Group();scene.add(hinge,lid);hinge.position.set(1.19,0,-2.99);lid.position.set(2,.72,-8.39);
 function structure(){
@@ -101,7 +169,7 @@ function structure(){
  lid.add(box(wood,0,.08,.4,1.75,.16,.94));
  for(let x of [-.59,.59]){lid.add(box(brass,x,.086,.4,.09,.19,.96));box(brass,2+x,.44,-7.53,.09,.57,.03)}
  box(brass,2,.59,-7.51,.31,.24,.046);box(iron,2,.59,-7.48,.045,.1,.04);
- chestLetter=box(cream,2,.651,-8,.78,.024,.49);chestLetter.rotation.y=.12;
+ fillChest();
  for(let x of [-.88,4.88]){box(dark,x,1.48,-3.19,1.46,1.74,.09);box(bulb,x,1.48,-3.245,1.27,1.58,.06);box(dark,x,1.48,-3.29,.065,1.61,.07);box(dark,x,1.48,-3.29,1.29,.065,.07)}
 }
 
@@ -129,21 +197,27 @@ house(2,-6,9,6,true);house(-15,-14,7,5);house(18,-18,8,6);house(12,24,8,6);house
 for(let [x,z,w,d] of [[-7,4,9,.46],[8,4,11,.46],[-11.25,-2,.45,12],[13.25,-2,.45,12],[-6.75,-8,9,.45],[9.75,-8,6.85,.45]]){
  box(stone,x,.39,z,w,1.03,d);box(cream,x,.94,z,w+.06,.1,d+.06);block(x,z,w,d)}
 for(let x of [-2.5,2.5]){box(stone,x,.7,4,.64,1.61,.64);box(cream,x,1.53,4,.78,.14,.78)}
-// Mailbox and folded envelope
-box(teal,2.5,1.21,4.42,.56,.43,.2);box(iron,2.5,1.32,4.53,.44,.05,.04);box(dark,2.5,1.45,4.42,.62,.06,.29);
-const mail=box(cream,2.5,1.315,4.59,.34,.13,.02);mail.rotation.x=-.8;
-function envelopeDetail(parent,top){
- const c=document.createElement('canvas');c.width=512;c.height=320;let g=c.getContext('2d');
- g.fillStyle='#eac99a';g.fillRect(0,0,512,320);g.strokeStyle='#98633a';g.lineWidth=4;
- g.beginPath();g.moveTo(0,320);g.lineTo(255,100);g.lineTo(512,320);g.stroke();
- g.beginPath();g.moveTo(0,0);g.lineTo(255,202);g.lineTo(512,0);g.fillStyle='#ffebc7';g.fill();g.stroke();
- g.beginPath();g.arc(256,191,26,0,PI*2);g.fillStyle='#892c22';g.fill();
- const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
- let face=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshLambertMaterial({map:tex}));
- if(top){face.rotation.x=-PI/2;face.position.y=.51}else face.position.z=.51;
- parent.add(face)
+// Enamel post box with a recessed slot, rain lip and brass address plate
+const enamel=painted((g,r)=>{
+ let a=g.createLinearGradient(0,0,768,480);a.addColorStop(0,'#3a6460');a.addColorStop(.55,'#204641');a.addColorStop(1,'#14322f');g.fillStyle=a;g.fillRect(0,0,768,480);
+ for(let i=0;i<530;i++){g.fillStyle=i%2?'#94603a99':'#f0ca8b55';g.fillRect(r()*768,(i%3?480:0)+(i%3?-1:1)*r()**4*100,1+r()*7,1+r()*4)}
+});
+box(enamel,2.5,1.21,4.399,.46,.37,.158);
+box(iron,2.5,1.288,4.486,.34,.041,.012);
+box(enamel,2.5,1.152,4.501,.458,.223,.043);
+box(enamel,2.5,1.35,4.501,.458,.086,.043);
+for(let a of [-1,1]){
+ box(enamel,2.5+a*.192,1.286,4.501,.074,.047,.043);
+ box(brass,2.5+a*.207,1.16,4.526,.005,.191,.004);
+ for(let h of [1.063,1.369])post(brass,2.5+a*.207,h,4.527,.007,.009).rotateX(PI/2)
 }
-envelopeDetail(chestLetter,true);envelopeDetail(mail,false);
+box(enamel,2.5,1.41,4.426,.503,.03,.24).rotation.x=.105;
+box(enamel,2.5,1.326,4.544,.344,.014,.069).rotation.x=.23;
+box(brass,2.5,1.164,4.528,.214,.058,.008);
+const nameplate=painted(g=>{g.fillStyle='#cfb277';g.fillRect(0,0,768,200);g.fillStyle='#372819';g.font='bold 101px Georgia';g.textAlign='center';g.fillText('ÖZTÜRK',384,136);g.strokeStyle='#623e25';g.lineWidth=6;g.strokeRect(10,10,748,180)},768,200);
+surface(nameplate,2.5,1.164,4.533,.21,.056,0,false);
+post(brass,2.5,1.09,4.53,.017,.017).rotateX(PI/2);box(iron,2.5,1.09,4.54,.004,.019,.003);
+const mail=letterModel(2.5,1.275,4.541,false);
 // Autumn foliage: individual coloured leaf clusters with cutout edges
 const leaf=document.createElement('canvas');leaf.width=leaf.height=128;let ctx=leaf.getContext('2d');
 for(let i=0;i<570;i++){let a=R(0,6.28),r=R(0,60);ctx.fillStyle='hsl(42 25% '+R(49,100)+'%)';ctx.beginPath();ctx.ellipse(64+r*cos(a),64+r*sin(a),R(1,3),R(3,6),a,0,6.29);ctx.fill()}
@@ -162,8 +236,34 @@ foliage.count=count;foliage.castShadow=true;foliage.receiveShadow=true;scene.add
 beam(wood,V(-4.8,3.12,.4),V(-1.55,3.83,1.36),.14);
 const swing=new T.Group();swing.position.set(-2.48,3.64,1.1);scene.add(swing);
 for(let dx of [-.47,.47])swing.add(post(cream,dx,-1.49,0,.018,3.02));swing.add(box(wood,0,-3,0,1.16,.1,.43));block(-2.48,1.1,1.03,.45);
-const key=box(brass,0,-2.922,0,.32,.043,.058);swing.add(key);swing.add(add(new T.TorusGeometry(.069,.016,6,14),brass,.17,-2.917,0).rotateX(PI*.5));swing.add(box(brass,-.134,-2.925,.045,.033,.038,.08));
-const keyBits=swing.children.slice(3);
+// A concealed compartment on the house-facing side of the tree.
+const shelter=new T.Group(),hatch=new T.Group(),spare=new T.Group();
+shelter.position.set(-4.8,1.37,-.09);shelter.rotation.y=PI;scene.add(shelter);
+shelter.add(hatch,spare);
+const cedar=mat(0xc58e5f,wood.map),patina=mat(0x385953),goldKey=mat(0xe7b250);
+function plank(m,x,y,z,w,h,d){let a=box(m,x,y,z,w,h,d);shelter.add(a);return a}
+plank(dark,0,.04,0,.364,.69,.08);
+plank(cedar,0,.168,.151,.355,.33,.29);
+for(let a of [-1,1]){
+ plank(patina,a*.117,.376,.16,.291,.032,.395).rotation.z=-a*.56;
+ plank(wood,.166*a,-.159,.13,.03,.307,.29)
+}
+for(let i=0;i<11;i++)plank(cedar,0,.339+i*.009,.15,.348-i*.032,.01,.284);
+plank(cedar,0,-.306,.145,.39,.024,.34);
+plank(wood,0,-.01,.15,.385,.035,.355);
+shelter.add(post(iron,0,.194,.299,.068,.011).rotateX(PI/2));
+shelter.add(add(new T.TorusGeometry(.069,.008,6,24),dark,0,.194,.309));
+shelter.add(post(cedar,0,.065,.344,.013,.13).rotateX(PI/2));
+hatch.position.set(-.168,-.16,.293);hatch.add(box(cedar,.169,0,0,.338,.263,.024));
+for(let y of [-.09,.09])hatch.add(post(iron,.015,y,.017,.012,.057));
+hatch.add(post(brass,.296,0,.026,.018,.041).rotateX(PI/2));
+plank(iron,0,-.16,.05,.29,.264,.018);
+plank(cedar,0,-.16,.106,.222,.24,.093);
+shelter.add(post(dark,0,-.076,.18,.009,.061).rotateX(PI/2));
+spare.add(add(new T.TorusGeometry(.03,.006,8,24),goldKey,0,-.1,.194));
+spare.add(post(goldKey,0,-.185,.194,.007,.116));
+for(let y of [-.235,-.21])spare.add(box(goldKey,.014,y,.194,.032,.015,.012));
+block(-4.8,-.265,.39,.3)
 // Rural utility lines
 for(let i=0;i<4;i++){let x=9.4,z=-13+i*14;post(dark,x,3.4,z,.116,7.8);block(x,z,.24,.24);box(dark,x,6.9,z,2.1,.13,.14);
 for(let dx of [-.83,0,.83]){post(iron,x+dx,7.06,z,.065,.26);

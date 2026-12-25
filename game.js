@@ -1,7 +1,7 @@
 'use strict';
 const user=V(0,0,11),keys={},mobile=matchMedia('(pointer:coarse)').matches,pad=$('pad');
 let playing=false,started=false,yaw=0,pitch=0,fall=0,step=0,walk=0,level=mobile?1:2,mx=0,mz=0,lit=false,time=0;
-let hasKey=false,opened=false,unlocked=false,done=false,doorAngle=0,lidAngle=0,stick=null,drag=null,near=null;
+let mailRead=false,hatchOpen=false,hatchAngle=0,hasKey=false,opened=false,unlocked=false,done=false,doorAngle=0,lidAngle=0,stick=null,drag=null,near=null;
 let digits=[0,0,0],sens=1.2;
 try{sens=Number(localStorage.gocukLook)||1.2}catch{}
 $('sensitivity').value=sens*100;
@@ -35,7 +35,7 @@ function lock(){
 // Envelope and creased sheets. All fonts and paper fibres are local.
 const reader=$('letter'),rig=$('mailRig');
 const notes=[
- ['Alperen, oğlum,','Yedek anahtarı her zamanki yere bıraktım.','Hani küçükken ayağını yere değdirmeden','gökyüzüne çıkmaya çalıştığın yere.','Annen'],
+ ['Alperen, oğlum,','Eski çınarın eve bakan yüzüne bak.','Yedek anahtarı kuş evinin altındaki','küçük bölmeye koydum.','Annen'],
  ['Alperen,','O gün kardeşini yanlış yerde aradık.','Bu yol Kuru Dere’ye çıkıyor. Salih’in','o sabah vadide ne gördüğünü sor.','Deden, Tamer']
 ];
 const stationery=[],frames=[];
@@ -95,6 +95,7 @@ function openMail(id){
 function closeMail(){
  if(!reading)return;
  if(!reader.classList.contains('ready')){frames.forEach(a=>a.finish());reader.classList.add('ready');if(currentLetter)done=true;return}
+ if(currentLetter===0)mailRead=true;
  reading=false;reader.hidden=true;frames.splice(0).forEach(a=>a.cancel());(currentLetter?chestLetter:mail).visible=true;rig.style.scale='';begin()
 }
 $('putAway').onclick=closeMail;
@@ -109,14 +110,17 @@ function scan(){
  let items=[],indoor=user.z<-3&&user.z>-9&&user.x>-2.5&&user.x<6.5;
  function item(x,z,r,label,action){let d=Math.hypot(user.x-x,user.z-z);if(d<r)items.push({d,label,action})}
  if(!indoor){
- item(2.5,4.52,1.9,'Zarfı aç',()=>openMail(0));
- if(!hasKey)item(-2.48,1.1,1.65,'Anahtarı al',()=>{hasKey=true;keyBits.forEach(o=>o.visible=false);toast('Yedek anahtar alındı.')});
- if(!opened)item(2,-2.8,1.95,hasKey?'Kapıyı aç':'Kapıyı dene',()=>{if(hasKey)opened=true;else toast('Kilitli. Annem postaya bir şey bırakacaktı.')})
+ if(user.z>4.35)item(2.5,4.52,1.9,mailRead?'Mektubu tekrar oku':'Zarfı aç',()=>openMail(0));
+ if(mailRead&&!hasKey&&user.z<-.53){
+  if(!hatchOpen)item(-4.8,-.38,1.48,'Gizli bölmeyi aç',()=>{hatchOpen=true});
+  else if(hatchAngle>1.38)item(-4.8,-.38,1.48,'Anahtarı al',()=>{hasKey=true;spare.visible=false;renderer.shadowMap.needsUpdate=true;toast('Yedek anahtar alındı.')});
+ }
+ if(!opened)item(2,-2.8,1.95,hasKey?'Kapıyı aç':'Kapıyı dene',()=>{if(hasKey)opened=true;else toast(mailRead?'Annem anahtarın yerini mektuba yazmıştı.':'Kilitli. Annem posta kutusuna bir şey bırakacaktı.')})
  }else{
  if(!unlocked||lidAngle>1.2)item(2,-7.52,1.95,!unlocked?'Kilidi incele':done?'Mektubu tekrar oku':'Zarfı al',!unlocked?lock:()=>openMail(1));
  }
  near=items.sort((a,b)=>a.d-b.d)[0];$('use').hidden=!near;if(near)$('use').textContent=(mobile?'':'E  ·  ')+near.label;
- let g=done?'Yeni iz · Kuru Dere’deki çoban':unlocked?'Sandıkta bir zarf var.':opened?'Tamer’in araştırmasını çöz.':'Dedenin evine gir.';
+ let g=done?'Yeni iz · Kuru Dere’deki çoban':unlocked?'Sandıkta bir zarf var.':opened?'Tamer’in araştırmasını çöz.':hasKey?'Dedenin evine gir.':mailRead?'Annenin tarif ettiği yeri bul.':'Dedenin evine gir.';
  if($('goal').textContent!==g)$('goal').textContent=g
 }
 function interact(){if(playing){scan();near?.action();if(playing)scan()}}
@@ -171,6 +175,7 @@ function render(now){
  if(started&&!playing&&!renderer.shadowMap.needsUpdate){then=now;requestAnimationFrame(render);return}
  let dt=min(.09,(now-then)*.001);then=now;if(playing||!started)time+=dt;
  if(playing){
+ if(hatchOpen&&hatchAngle<1.8){hatchAngle=min(1.8,hatchAngle+dt*2.75);hatch.rotation.y=-hatchAngle;if(hatchAngle===1.8)renderer.shadowMap.needsUpdate=true}
  if(opened&&doorAngle<PI/2){doorAngle=min(PI/2,doorAngle+dt*2.16);hinge.rotation.y=doorAngle;if(doorAngle===PI/2)renderer.shadowMap.needsUpdate=true}
  if(unlocked&&lidAngle<1.48){lidAngle=min(1.48,lidAngle+dt*2.25);lid.rotation.x=-lidAngle;if(lidAngle===1.48)renderer.shadowMap.needsUpdate=true}
  for(let i=0;i<3;i++)move(dt/3);scan()
