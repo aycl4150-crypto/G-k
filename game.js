@@ -182,8 +182,8 @@ function render(now){
  }
  if(started){cam.position.set(user.x,1.61+user.y+height(user.x,user.z)+sin(step)*.032*walk,user.z);cam.rotation.set(pitch,yaw,.006*cos(step*.5)*walk,'YXZ')}
  else{cam.position.set(-4.1+.26*sin(time*.16),1.67,13.1);cam.lookAt(-1.95,2.48,0)}
- sky.position.copy(cam.position);swing.rotation.x=.105*sin(time*1.8);dust.rotation.y=time*.023;dust.position.y=sin(time*.45);
+ breeze.value=time;sky.position.copy(cam.position);swing.rotation.x=.105*sin(time*1.8);dust.rotation.y=time*.023;dust.position.y=sin(time*.45);
  torch.position.copy(cam.position);torch.target.position.copy(cam.position).add(cam.getWorldDirection(V()));torch.intensity=lit?52:0;
  renderer.render(scene,cam);requestAnimationFrame(render)
 }
-render(then);$('start').innerHTML='Oyuna başla <b>→</b>';$('start').disabled=false;
+Promise.all(loads).then(()=>{render(performance.now());$('start').innerHTML='Oyuna başla <b>→</b>';$('start').disabled=false;});

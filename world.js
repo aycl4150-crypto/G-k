@@ -4,10 +4,10 @@ let renderer;
 try{renderer=new T.WebGLRenderer({canvas,antialias:true})}catch(e){$('start').textContent='WebGL 2 açılamadı. Donanım hızlandırmayı etkinleştir.';throw e}
 let seed=31;function rand(){seed=seed*16807%2147483647;return seed/2147483647}
 const {sin,cos,PI,max,min,abs,pow}=Math,R=(a,b)=>a+(b-a)*rand(),clamp=(x,a,b)=>max(a,min(x,b));
-scene.fog=new T.FogExp2(0xedd1b1,.012);
+scene.fog=new T.FogExp2(0xf2d7be,.016);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
-const sun=new T.DirectionalLight(0xffdda0,2.9);sun.position.set(35,21,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-24,right:24,bottom:-24,top:24,near:.2,far:92});sun.shadow.normalBias=.025;sun.shadow.bias=-.00018;
-scene.add(sun,new T.HemisphereLight(0xfff5ec,0xa18d8b,1.44));
+const sun=new T.DirectionalLight(0xffdcab,3.22);sun.position.set(29,24,23);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-24,right:24,bottom:-24,top:24,near:.2,far:92});sun.shadow.normalBias=.025;sun.shadow.bias=-.00018;
+scene.add(sun,new T.HemisphereLight(0xd7e7ff,0xb89a85,1.38));
 const sky=new T.Mesh(new T.SphereGeometry(260,40,24),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`
 varying vec3 v;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -15,22 +15,45 @@ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ha
 void main(){vec3 d=normalize(v);float h=max(.001,d.y);vec2 p=d.xz/(h+.07)*vec2(1.4,3.);
 float n=0.,a=.52;for(int i=0;i<6;i++){n+=noise(p)*a;p=p*2.13+4.1;a*=.49;}
 vec3 c=mix(vec3(1.,.756,.51),vec3(.095,.26,.41),smoothstep(-.04,.66,h));c=mix(c,vec3(1.,.9,.8),smoothstep(.47,.82,n)*.83);
-float s=max(0.,dot(d,normalize(vec3(35.,21.,13.))));c+=vec3(1.,.65,.31)*(pow(s,9.)*.46+pow(s,250.)*.6+smoothstep(.99975,.99992,s)*3.);
+float s=max(0.,dot(d,normalize(vec3(29.,24.,23.))));c+=vec3(1.,.65,.31)*(pow(s,9.)*.46+pow(s,250.)*.6+smoothstep(.99975,.99992,s)*3.);
 gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`}));
 scene.add(sky);
-function texture(type,u=1,v=1){
- let c=document.createElement('canvas');c.width=c.height=512;let g=c.getContext('2d');
- g.fillStyle=({stone:'#736451',dirt:'#afa18b',plaster:'#dfd0af',wood:'#77513c',roof:'#894630'})[type];g.fillRect(0,0,512,512);
- if(type==='stone')for(let y=0;y<512;y+=32){
- let x=y%64?-32:0;while(x<512){let w=[48,64,80][Math.floor(rand()*3)];g.fillStyle='hsl('+R(28,41)+' 24% '+R(53,76)+'%)';g.beginPath();g.roundRect(x,y,w-1.8,30,R(1,5));g.fill();g.fillStyle='#fff3';g.fillRect(x+4,y,w-8,1.6);x+=w}}
- if(type==='roof'||type==='wood')for(let i=0;i<512;i+=32){let a=g.createLinearGradient(i,0,i+32,0);a.addColorStop(0,'#1b0a07ac');a.addColorStop(.33,'#ffe4be26');a.addColorStop(1,'#230d0a44');g.fillStyle=a;g.fillRect(i,0,32,512)}
- for(let k=0;k<14000;k++){g.fillStyle=rand()<.45?'#2915070d':'#ffffee0f';let a=R(.3,5);g.fillRect(rand()*512,rand()*512,a,type==='wood'?R(2,85):a)}
- const data=g.getImageData(0,0,512,512);for(let i=0;i<data.data.length;i+=4){let p=R(-21,21);for(let j=0;j<3;j++)data.data[i+j]+=p}g.putImageData(data,0,0);
- let t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(u,v);t.anisotropy=4;return t
+const maps={},loads=[];
+for(const id of Object.keys(surfaces)){
+ let t=new T.Texture(),img=new Image();maps[id]=t;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.colorSpace=T.SRGBColorSpace;
+ loads.push(new Promise(resolve=>{img.onload=()=>{t.image=img;t.needsUpdate=true;resolve()};img.onerror=()=>{console.error('texture',id);resolve()}}));
+ img.src='data:image/webp;base64,'+surfaces[id]
 }
-const mat=(color,map=null)=>new T.MeshStandardMaterial({color,map,roughness:.92}),stone=mat(0xffffff,texture('stone',2,1)),wood=mat(0xffffff,texture('wood')),plaster=mat(0xffffff,texture('plaster')),roof=mat(0xffffff,texture('roof',3,1)),mud=texture('dirt',36,36);
+function texture(type,u=1,v=1){let t=maps[type==='wood'?'timber':type];if(!t)t=maps.timber;t.repeat.set(u,v);return t}
+const mat=(color,map=null)=>new T.MeshStandardMaterial({color,map,roughness:.92}),stone=mat(0xfffbf2,maps.stone),wood=mat(0xffffff,maps.timber),plaster=mat(0xfff9f2,maps.plaster),roof=mat(0xbb7760,maps.timber),mud=texture('dirt',48,48);
+const bark=mat(0xffffff,maps.bark);
+for(let m of [bark,wood,stone,plaster]){m.bumpMap=m.map;m.bumpScale=m===stone?.07:.023}
+// Project masonry in metres across differently sized and oriented surfaces.
+stone.onBeforeCompile=shader=>shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
+ #include <uv_vertex>
+ vec3 at=position;
+ #ifdef USE_INSTANCING
+ at=(instanceMatrix*vec4(at,1.)).xyz;
+ #endif
+ at=(modelMatrix*vec4(at,1.)).xyz;
+ vMapUv=vec2(abs(normal.x)>.5?at.z:at.x,abs(normal.y)>.5?at.z:at.y)/vec2(4.95,3.84);
+ vBumpMapUv=vMapUv;
+`);
+const breeze={value:0};
+function windy(m,amount){
+ m.onBeforeCompile=s=>{s.uniforms.elapsed=breeze;s.vertexShader='uniform float elapsed;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+ #include <begin_vertex>
+ vec3 w=position;
+ #ifdef USE_INSTANCING
+ w=instanceMatrix[3].xyz;
+ #endif
+ transformed.x+=${amount}*uv.y*(sin(elapsed*1.6+w.x*.83+w.z*.4)+.4*sin(elapsed*3.1+w.z));
+ `)};
+ m.customProgramCacheKey=()=>String(amount);
+}
+
 const dark=mat(0x442c21),teal=mat(0x315450),cream=mat(0xe3c696),iron=mat(0x302b27),glaze=mat(0x273339),brass=mat(0xbf8948),cube=new T.BoxGeometry(),round=new T.CylinderGeometry(1,1,1,12),blob=new T.IcosahedronGeometry(1,0),blocks=[];
 function add(geo,m,x,y,z,w=1,h=1,d=1){let o=new T.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.receiveShadow=o.castShadow=true;scene.add(o);return o}
 function box(m,...args){return add(cube,m,...args)}
@@ -40,20 +63,30 @@ function block(x,z,w,d){blocks.push([x-w/2-.28,x+w/2+.28,z-d/2-.28,z+d/2+.28])}
 function height(x,z){let f=clamp((Math.hypot(x,z)-11)/14,0,1);return f*(1.1*sin(x*.35)+.85*cos(z*.38)+.65*sin(x*.37+z*.22)+max(0,Math.hypot(x,z)-26)*.072)-.025}
 function road(x,z){return abs(x-2.4*sin(z*.24)-.8)}
 function paint(geo,colors){geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()}
-let land=new T.PlaneGeometry(170,170,320,320).rotateX(-PI/2),pos=land.attributes.position,colors=[];
-for(let i=0;i<pos.count;i++){let x=pos.getX(i),z=pos.getZ(i),v=road(x,z);pos.setY(i,height(x,z));let c=new T.Color(0xffe4c2).lerp(new T.Color(0x908946),clamp((v-1.3+rand()*.6)*.75,0,1)).multiplyScalar(R(.72,1.18)+.15*sin(x*2+z));colors.push(c.r,c.g,c.b)}
-paint(land,colors);let floor=add(land,new T.MeshStandardMaterial({map:mud,vertexColors:true}),0,0,0);floor.castShadow=false;
-// Volcanic tuff ridges
-const tuff=texture('dirt',3,4),rockMat=new T.MeshLambertMaterial({map:tuff,vertexColors:true});
-function spire(x,z,r,h){
- let geo=new T.CylinderGeometry(.18,1,1,15,12,true),p=geo.attributes.position,c=[],shade=R(.83,1.18);
- for(let i=0;i<p.count;i++){let t=p.getY(i)+.5,a=i%16*PI*2/15,k=(1+.12*sin(5*a+x)+.06*cos(7*a))*(1+.07*sin(t*14)+.16*cos(t*32)*t*t);
- p.setXYZ(i,k*p.getX(i)+t*t*.18*sin(x),p.getY(i),p.getZ(i)*k);let f=shade*(.95+.08*sin(t*28)+.08*cos(5*a)+R(-.05,.05));c.push(f,f*.88,f*.81)}
- paint(geo,c);add(geo,rockMat,x,h*.5-3,z,r,h,r*.85).castShadow=false;
- let cap=add(blob,dark,x+r*.18*sin(x),h-3,z,r*.24,h*.047,r*.25);cap.castShadow=false
-}
-for(let i=0;i<95;i++){let a=i*2.4,r=R(45,91);spire(r*sin(a),r*cos(a),R(6,17),R(8,26))}
-for(let i=0;i<13;i++)spire(-23+i*3.6,-R(30,45),R(3,6),R(8,16));
+let land=new T.PlaneGeometry(170,170,222,222).rotateX(-PI/2),pos=land.attributes.position,colors=[];
+for(let i=0;i<pos.count;i++){let x=pos.getX(i),z=pos.getZ(i),v=road(x,z);pos.setY(i,height(x,z));let c=new T.Color(0xffe4c2).lerp(new T.Color(0x9a995d),clamp((v-1.3+rand()*.6)*.75,0,1)).multiplyScalar((R(.83,1.2)+.12*sin(x*2+z))*(1-.28*Math.exp(-((v-.83)**2)*12)));colors.push(c.r,c.g,c.b)}
+paint(land,colors);let floor=add(land,new T.MeshStandardMaterial({map:mud,bumpMap:mud,bumpScale:.042,vertexColors:true}),0,0,0);floor.castShadow=false;
+// Eroded layers of volcanic tuff. A single mesh covers the horizon.
+const ridges=[],rColors=[],ruv=[],indices=[];
+function ridge(x,z,r,h,chimney){
+ let start=ridges.length/3,n=chimney?28:18,m=chimney?28:16;
+ for(let j=0;j<=m;j++)for(let k=0;k<=n;k++){
+ let a=k*2*PI/n,t=j/m,f=sin(6*a+x)+.52*sin(11*a+z)+.31*cos(16*a+x*.65),tilt=sin(3*a+z)*.015;
+ let dw=.83+.18*sin(a*3+x)+.1*cos(2*a+z)+.10*f;
+ let cap=clamp((t-.8)*16,0,1),profile=chimney?(.175+.91*pow(max(0,1-t*1.3),1.86)+.135*cap-.3*pow(t,23)):(.08+.99*pow(1-t,.65));
+ let width=r*dw*(profile+.018*sin(t*24+x)+.009*cos(t*37+z));if(j===m)width=0;
+ let y=h*(t+tilt*(1-t)+.006*f)-3;
+ ridges.push(x+width*cos(a)+r*t*.13*sin(z),y,z+width*sin(a));
+ let light=(.96+.11*f+.08*sin(2.7*y)+.06*sin(y*8.2)+.045*cos(a*12))*(1-(chimney?.68:.07)*cap);
+ rColors.push(light,light*(.92+.09*sin(y)),light*(.9+.1*cos(y)));
+ ruv.push(k/n*3,t*2);
+ if(k<n&&j<m){let b=start+j*(n+1)+k;indices.push(b,b+n+1,b+1,b+1,b+n+1,b+n+2)}
+ }}
+for(let i=0;i<57;i++){let a=i*2.4,r=R(56,80);ridge(r*sin(a),r*cos(a),R(12,25),R(11,24),false)}
+for(let i=0;i<41;i++){let a=i*2.4,r=R(32,49);ridge(r*sin(a),r*cos(a),R(3,9),R(8,21),i%4!==1)}
+let rangeGeo=new T.BufferGeometry();rangeGeo.setAttribute('position',new T.Float32BufferAttribute(ridges,3));rangeGeo.setAttribute('uv',new T.Float32BufferAttribute(ruv,2));rangeGeo.setIndex(indices);paint(rangeGeo,rColors);
+let rangeObj=add(rangeGeo,new T.MeshLambertMaterial({map:maps.tuff,vertexColors:true}),0,0,0);rangeObj.castShadow=false;
+
 // House facade, roof and joinery
 // Local painted materials. Use a separate seed to keep the landscape identical.
 function painted(draw,w=768,h=480){
@@ -174,13 +207,20 @@ function structure(){
 }
 
 function house(x,z,w,d,main=false){
- let base=height(x,z),y=base+3.1,front=z+d/2;if(main)structure();else {block(x,z,w,d);
- box(stone,x,base+1.13,z,w,3.8,d);}box(plaster,x,y+1.39,z,w+.12,2.96,d+.12);
+ let base=height(x,z)-(x<0?1.09:x===18?.51:0),y=base+3.1,front=z+d/2;if(main)structure();else {block(x,z,w,d);
+ box(stone,x,base+.05,z,w,5.94,d);}box(plaster,x,y+1.39,z,w+.12,2.96,d+.12);
  for(let b of [y-.14,y+2.81])box(dark,x,b,z,w+.37,.19,d+.37);
  for(let a of [-1,1]){
  let slope=.34,l=(d*.5+.53)/cos(slope);box(roof,x,y+2.94+l*sin(slope)/2,z+a*(d*.5+.53)/2,w+1.05,.18,l).rotation.x=a*slope;
  box(dark,x+a*(w/2-.09),y+1.35,front+.09,.21,2.9,.16);
- let g=new T.ConeGeometry(1,1,4);let side=add(g,plaster,x+a*(w/2-.05),y+2.89+l*sin(slope)/2,z,.11,l*sin(slope),d*.58);side.rotation.y=0;
+ let gable=new T.BufferGeometry(),e=d*.5+.17;
+ gable.setAttribute('position',new T.Float32BufferAttribute([0,0,-e,0,0,e,0,l*sin(slope),0],3));gable.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,.5,1],2));gable.computeVertexNormals();
+ add(gable,plaster,x+a*(w/2),y+2.83,z).rotation.y=a===1?PI:0;
+ if(!main)for(let side of [-1,1]){
+ let sx=x+a*(w*.5+.1),sy=y+1.34,sz=z+side*1.12;
+ box(dark,sx,sy,sz,.16,1.8,1.38);box(glaze,sx+a*.1,sy,sz,.06,1.6,1.2);
+ box(cream,sx+a*.14,sy,sz,.06,1.6,.045);box(cream,sx+a*.14,sy,sz,.06,.05,1.2)
+ }
  }
  box(dark,x,y+2.91,front+.48,w+1.04,.19,.17);box(roof,x,y+3+lTop(d),z,w+1.09,.19,.25);
  box(stone,x+w*.28,y+3.65,z-.5,.65,2.4,.62);box(dark,x+w*.28,y+4.86,z-.5,.82,.16,.8);
@@ -188,6 +228,7 @@ function house(x,z,w,d,main=false){
  let X=x+a*w*.32,Y=base+1.62+2.86*level,Z=front+.13;
  if(a===0&&!level){if(!main){box(dark,X,base+1.23,Z,1.6,2.55,.23);box(teal,X,base+1.17,Z+.14,1.33,2.42,.12)}continue}
  box(dark,X,Y,Z,1.45,1.84,.14);box(glaze,X,Y,Z+.076,1.24,1.61,.06);box(wood,X,Y-.92,Z+.04,1.67,.13,.33);
+ if(!main){box(cream,X,Y,Z+.13,.047,1.61,.05);box(cream,X,Y+.19,Z+.13,1.29,.05,.05)}
  if(main){for(let k of [-1,1]){box(teal,X+k*1.055,Y,Z-.01,.58,1.8,.12);for(let t of [-1,1])box(dark,X+k*1.055,Y+t*.61,Z+.07,.57,.068,.04)}
  box(cream,X,Y,Z+.13,.052,1.61,.055);for(let t of [-.22,.36])box(cream,X,Y+t,Z+.13,1.29,.052,.055)}
  }
@@ -218,22 +259,41 @@ const nameplate=painted(g=>{g.fillStyle='#cfb277';g.fillRect(0,0,768,200);g.fill
 surface(nameplate,2.5,1.164,4.533,.21,.056,0,false);
 post(brass,2.5,1.09,4.53,.017,.017).rotateX(PI/2);box(iron,2.5,1.09,4.54,.004,.019,.003);
 const mail=letterModel(2.5,1.275,4.541,false);
-// Autumn foliage: individual coloured leaf clusters with cutout edges
-const leaf=document.createElement('canvas');leaf.width=leaf.height=128;let ctx=leaf.getContext('2d');
-for(let i=0;i<570;i++){let a=R(0,6.28),r=R(0,60);ctx.fillStyle='hsl(42 25% '+R(49,100)+'%)';ctx.beginPath();ctx.ellipse(64+r*cos(a),64+r*sin(a),R(1,3),R(3,6),a,0,6.29);ctx.fill()}
-const leafMap=new T.CanvasTexture(leaf),leafMaterial=new T.MeshLambertMaterial({map:leafMap,side:T.DoubleSide,alphaTest:.45}),foliage=new T.InstancedMesh(new T.PlaneGeometry(1,1),leafMaterial,5500),dummy=new T.Object3D();
+const leaf=document.createElement('canvas');leaf.width=leaf.height=256;let ctx=leaf.getContext('2d');
+for(let i=0;i<93;i++){
+ let a=R(0,6.28),r=R(5,113);ctx.save();ctx.translate(128+r*cos(a),128+r*sin(a));ctx.rotate(a+.56);ctx.fillStyle='hsl(47 32% '+R(54,98)+'%)';
+ ctx.beginPath();ctx.moveTo(0,11);for(let k=0;k<10;k++){let l=k%2?6:12;ctx.lineTo(l*sin(k*PI/5),l*cos(k*PI/5))}ctx.fill();ctx.restore()
+}
+// Keep a warm colour even in transparent texels when downsampling foliage.
+function cutout(c){
+ const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+ for(let i=0;i<data.length;i+=4)if(data[i+3]===0){data[i]=205;data[i+1]=194;data[i+2]=149}
+ const t=new T.DataTexture(new Uint8Array(data.buffer),c.width,c.height);
+ t.flipY=true;t.generateMipmaps=true;t.minFilter=T.LinearMipMapLinearFilter;t.magFilter=T.LinearFilter;t.needsUpdate=true;return t
+}
+const leafMap=cutout(leaf),leafMaterial=new T.MeshLambertMaterial({map:leafMap,side:T.DoubleSide,alphaTest:.27}),foliage=new T.InstancedMesh(new T.PlaneGeometry(1,1),leafMaterial,4400),dummy=new T.Object3D();
+windy(leafMaterial,.058);
 let count=0;
 function crown(x,y,z,n,h,s){
- for(let i=0;i<n&&count<5500;i++){dummy.position.set(x+R(-s,s),y+R(-h,h),z+R(-s,s));dummy.rotation.set(R(-1,1),R(0,6.28),R(0,6.28));dummy.scale.setScalar(R(1.1,2.35));dummy.updateMatrix();foliage.setMatrixAt(count,dummy.matrix);foliage.setColorAt(count++,new T.Color().setHSL(R(.058,.142),R(.56,.95),R(.25,.56)))}
+ for(let i=0;i<n&&count<4400;i++){let a=i*2.4,d=R(-1,1),r=Math.sqrt(1-d*d)*R(.45,1);
+ dummy.position.set(x+s*r*cos(a),y+h*d,z+s*r*sin(a));dummy.rotation.set(R(-1.4,1.4),R(0,6.28),R(0,6.28));dummy.scale.setScalar(R(.62,1.32));dummy.updateMatrix();foliage.setMatrixAt(count,dummy.matrix);
+ foliage.setColorAt(count++,new T.Color().setHSL(R(.043,.142),R(.64,.94),R(.27,.52)+d*.08))}
 }
-for(let i=0;i<52;i++){
+for(let i=0;i<48;i++){
  let x=R(-33,33),z=R(-30,30);if(abs(x)<12&&abs(z)<15||road(x,z)<2.6)continue;
- let y=height(x,z),h=R(4,10);post(wood,x,y+h*.38,z,.13,h*.82);block(x,z,.4,.4);crown(x,y+h*.72,z,58,h*.32,.43)
+ let y=height(x,z),h=R(4,10);post(bark,x,y+h*.44,z,.097,h*.88);block(x,z,.4,.4);crown(x,y+h*.72,z,62,h*.32,.74)
 }
-post(wood,-4.8,1.67,.4,.54,3.5);block(-4.8,.4,1,1);
-for(let i=0;i<10;i++){let a=i*2.4,p=V(-4.8+cos(a)*R(1.6,3.6),R(4.6,7.3),.4+sin(a)*3.25),b=V(-4.8+cos(a)*1.27,3.5,.4+sin(a));beam(wood,V(-4.8,2.2,.4),b,.235);beam(wood,b,p,.14);crown(p.x,p.y,p.z,98,1.13,1.5)}
+const stem=new T.CylinderGeometry(.43,.57,3.65,28,12),sp=stem.attributes.position;
+for(let i=0;i<sp.count;i++){let y=sp.getY(i),a=Math.atan2(sp.getZ(i),sp.getX(i)),s=1+.058*sin(a*9+y)+.042*sin(a*13)+.52*pow(clamp(-y/1.84,0,1),6);sp.setXYZ(i,sp.getX(i)*s,y,sp.getZ(i)*s)}
+stem.computeVertexNormals();add(stem,bark,-4.8,1.7,.4);block(-4.8,.4,1,1);
+for(let i=0;i<12;i++){
+ let a=i*2.4,b=V(-4.8+cos(a)*1.15,R(3.1,4.45),.4+sin(a)),p=V(-4.8+cos(a)*R(1.9,3.55),R(4.65,7.4),.4+sin(a)*3);
+ beam(bark,V(-4.8,2.4,.4),b,.19);beam(bark,b,p,.1);
+ for(let j=0;j<4;j++){let c=p.clone().add(V(R(-1,1),R(-.45,1.1),R(-1,1)));beam(bark,p,c,.04);crown(c.x,c.y,c.z,38,.83,.94)}
+}
 foliage.count=count;foliage.castShadow=true;foliage.receiveShadow=true;scene.add(foliage);
-beam(wood,V(-4.8,3.12,.4),V(-1.55,3.83,1.36),.14);
+beam(bark,V(-4.8,3.12,.4),V(-1.55,3.83,1.36),.14);
+
 const swing=new T.Group();swing.position.set(-2.48,3.64,1.1);scene.add(swing);
 for(let dx of [-.47,.47])swing.add(post(cream,dx,-1.49,0,.018,3.02));swing.add(box(wood,0,-3,0,1.16,.1,.43));block(-2.48,1.1,1.03,.45);
 // A concealed compartment on the house-facing side of the tree.
@@ -268,18 +328,90 @@ block(-4.8,-.265,.39,.3)
 for(let i=0;i<4;i++){let x=9.4,z=-13+i*14;post(dark,x,3.4,z,.116,7.8);block(x,z,.24,.24);box(dark,x,6.9,z,2.1,.13,.14);
 for(let dx of [-.83,0,.83]){post(iron,x+dx,7.06,z,.065,.26);
 if(i<3)scene.add(new T.Line(new T.BufferGeometry().setFromPoints(Array.from({length:20},(_,k)=>V(x+dx,7.17-sin(k*PI/19)*.72,z+14*k/19))),new T.LineBasicMaterial({color:0x332b27})))}}
-// Dry meadow
-let verts=[],tints=[];
-for(let i=0;i<25000;i++){let x=R(-25,25),z=R(-23,24),v=road(x,z);
- if(z<-2.6&&z>-9.2&&x>-2.8&&x<6.7||v<R(1.3,2.35)||x>-3.6&&x<6.7&&z<4.5&&z>-3.6)continue;
- let y=height(x,z),h=R(.055,.37),c=new T.Color().setHSL(R(.09,.18),R(.25,.65),R(.31,.61));
- for(let j=0;j<3;j++){let a=i+j*2,l=R(.016,.057),dx=l*cos(a),dz=l*sin(a);verts.push(x-dx,y-.032,z-dz,x+dx,y-.032,z+dz,x+.14*cos(a+1),y+h,z+.11*sin(a+1));for(let f of [.32,.32,1.4])tints.push(c.r*f,c.g*f,c.b*f)}
+// Dry stems and seed heads.
+const spray=document.createElement('canvas');spray.width=spray.height=256;
+let pen=spray.getContext('2d');
+for(let j=0;j<49;j++){
+ let x=R(14,242),y=R(10,185),b=R(84,172);
+ pen.lineWidth=R(1.2,2.4);pen.strokeStyle='hsl(40 28% '+R(49,99)+'%)';pen.beginPath();pen.moveTo(b,260);pen.quadraticCurveTo(.6*b+.4*x,y-12,x,y);pen.stroke();
+ if(j%6===0)for(let k=0;k<9;k++){pen.fillStyle='#ffe5ae';pen.beginPath();pen.ellipse(x+sin(k*4)*3,y+k*2.8,1.6,4,k%2?.75:-.85,0,PI*2);pen.fill()}
 }
-let blades=new T.BufferGeometry();blades.setAttribute('position',new T.Float32BufferAttribute(verts,3));paint(blades,tints);
-let grass=add(blades,new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}),0,0,0);grass.castShadow=false;
-const peb=new T.InstancedMesh(blob,mat(0x95826c),1500);
-for(let i=0;i<1500;i++){let x=R(-20,20),z=R(-20,20),s=R(.015,.085);if(z<-2.6&&z>-9.2&&x>-2.8&&x<6.7)s=0;dummy.position.set(x,height(x,z),z);dummy.scale.set(s,s*.56,s*1.3);dummy.rotation.set(0,i,0);dummy.updateMatrix();peb.setMatrixAt(i,dummy.matrix)}
+let fieldMat=new T.MeshLambertMaterial({map:cutout(spray),side:T.DoubleSide,alphaTest:.16});
+windy(fieldMat,.093);let grass=new T.InstancedMesh(new T.PlaneGeometry(1,1),fieldMat,18000),ng=0;
+for(let i=0;i<12800;i++){let x=R(-23,23),z=R(-18,23),v=road(x,z);
+ if(z<-2.6&&z>-9.2&&x>-2.8&&x<6.7||v<R(1.3,2.35)||x>-3.6&&x<6.7&&z<4.5&&z>-3.6)continue;
+ let h=R(.16,.44)*(.9+.4*sin(x*1.83+z)*cos(z)),c=new T.Color().setHSL(R(.092,.165),R(.34,.78),R(.32,.62));
+ for(let j=0;j<2&&ng<18000;j++){dummy.position.set(x,height(x,z)+h*.435,z);dummy.rotation.set(0,i*2.399+j*1.57,0);dummy.scale.set(.43,h,1);dummy.updateMatrix();grass.setMatrixAt(ng,dummy.matrix);grass.setColorAt(ng++,c)}
+}
+grass.count=ng;grass.receiveShadow=true;scene.add(grass);
+const litter=new T.InstancedMesh(new T.CircleGeometry(1,5),new T.MeshLambertMaterial({side:T.DoubleSide}),880);
+for(let i=0;i<880;i++){
+ let a=R(0,6.28),r=R(.4,7.7),x=-4.8+r*cos(a),z=.4+r*sin(a);
+ dummy.position.set(x,height(x,z)+.015,z);dummy.rotation.set(-PI*.49,R(-.1,.1),a);dummy.scale.set(R(.025,.073),R(.022,.061),1);dummy.updateMatrix();litter.setMatrixAt(i,dummy.matrix);litter.setColorAt(i,new T.Color().setHSL(R(.04,.119),.72,R(.22,.48)))
+}
+litter.receiveShadow=true;scene.add(litter);
+
+const peb=new T.InstancedMesh(blob,mat(0x8d7766),1500);
+for(let i=0;i<1500;i++){let x=R(-20,20),z=R(-20,20),s=R(.009,.056);if(z<-2.6&&z>-9.2&&x>-2.8&&x<6.7)s=0;dummy.position.set(x,height(x,z),z);dummy.scale.set(s,s*.56,s*1.3);dummy.rotation.set(0,i,0);dummy.updateMatrix();peb.setMatrixAt(i,dummy.matrix)}
 scene.add(peb);
+// Window joinery, stone door mouldings, roof details and pots.
+const ivy=mat(0x4d5d25),bloom=mat(0xba2b19);
+const fired=mat(0x994929),aged=mat(0x74513e),bronze=mat(0x594738);
+const glass=painted((g,r)=>{
+ let grad=g.createLinearGradient(0,0,0,480);grad.addColorStop(0,'#15232a');grad.addColorStop(.4,'#45606a');grad.addColorStop(.6,'#b0926d');grad.addColorStop(.65,'#4d4640');grad.addColorStop(1,'#182226');g.fillStyle=grad;g.fillRect(0,0,768,480);
+ for(let i=0;i<768;i++){g.fillStyle='rgba(30,38,35,.68)';g.fillRect(i,311-64*sin(i*.007)-r()*29,1,280)}
+ for(let k of [-1,1])for(let i=0;i<125;i++){g.fillStyle='rgba(233,215,183,'+(.35+.15*sin(i*.31))+')';g.fillRect(k>0?i:768-i,0,1,480)}
+});
+glaze.map=glass.map;glaze.color.setHex(0xffffff);glaze.emissiveMap=glass.map;glaze.emissive.setHex(0x7b8587);
+const worn=painted((g,r)=>{
+ g.fillStyle='#335b57';g.fillRect(0,0,768,480);
+ for(let i=0;i<880;i++){g.fillStyle=r()>.5?'#e3cf9512':'#00000018';g.fillRect(r()*768,r()*480,3,r()*190)}
+ for(let i=0;i<560;i++){g.fillStyle='#a485569a';g.fillRect(r()*768,480-r()**3*69,r()*11,r()*6)}
+});teal.map=worn.map;teal.color.setHex(0xffffff);
+for(let y of [1.595,4.455])for(let x of [-.88,2,4.88]){
+ if(y<2&&x===2)continue;
+ for(let side of [-1,1]){
+ let xx=x+side*1.055;
+ for(let k=0;k<12;k++)box(teal,xx,y-.76+k*.135,-2.793,.504,.112,.044).rotation.x=-.45;
+ for(let k of [-1,1])box(aged,xx+k*.259,y,-2.783,.044,1.82,.055)
+ }
+ box(dark,x,y+.958,-2.78,1.74,.1,.29);
+}
+for(let i=0;i<40;i++)box(fired,-2.85+i*.248,6.01,-2.47,.226,.086,.27).rotation.x=.33;
+for(let i=0;i<20;i++)box(aged,-2.63+i*.49,5.81,-2.72,.104,.15,.75);
+for(let sign of [-1,1]){
+ for(let i=0;i<7;i++)box(stone,2+sign*1.06,.177+i*.345,-2.834,.252,.338,.15);
+ box(aged,2+sign*4.38,1.48,-2.81,.14,2.95,.13)
+}
+box(wood,2,2.57,-2.77,2.58,.21,.2);
+for(let k=0;k<12;k++)box(fired,.94+k*.193,2.68,-2.55,.18,.074,1.19).rotation.x=.17;
+for(let i=0;i<3;i++)box(aged,2,2.812+i*.078,-2.73,2.21-i*.25,.061,.14);
+post(bronze,6.1,2.92,-2.66,.052,5.87);
+for(let y of [.4,2.65,3.65,5.53])post(iron,6.1,y,-2.66,.066,.09);
+for(let x of [-.88,4.88]){
+ box(fired,x,.836,-2.57,1.32,.216,.27);box(fired,x,.942,-2.57,1.39,.066,.318);box(dark,x,.973,-2.57,1.3,.023,.26);
+ for(let j=0;j<60;j++){
+ let X=x+R(-.61,.61),Y=R(.99,1.21),Z=-2.57+R(-.108,.108);
+ add(blob,j%5===0?bloom:ivy,X,Y,Z,.081,.085,.089).rotation.z=j;
+ }
+}
+for(let x of [.435,3.55]){
+ post(fired,x,.245,-2.364,.246,.52);post(fired,x,.478,-2.364,.28,.093);post(dark,x,.528,-2.364,.229,.027);block(x,-2.364,.51,.51);
+ for(let j=0;j<19;j++){
+ let tip=V(x+R(-.26,.26),R(.65,1.05),R(-2.6,-2.13));
+ beam(ivy,V(x,.53,-2.36),tip,.012);add(blob,ivy,tip.x,tip.y,tip.z,.105,.069,.103);if(j%4===0)add(blob,bloom,tip.x,tip.y+.083,tip.z,.08,.068,.07)
+ }
+}
+
+// The teacher’s old rooftop antenna, stovepipe and stacked logs.
+post(bronze,4.25,7.56,-5.51,.027,2.27);beam(iron,V(3.47,8.58,-5.66),V(5.14,8.58,-5.47),.016);
+for(let i=0;i<6;i++)beam(iron,V(3.53+i*.3,8.58,-6.15+i*.055),V(3.53+i*.3,8.58,-5.12+i*.02),.012);
+for(let j=0;j<4;j++)for(let i=0;i<6-j;i++){
+ let x=7.9+i*.31+j*.155,y=.121+j*.265;
+ post(bark,x,y,3.18,.15,.87).rotation.x=PI/2;
+ post(aged,x,y,2.74,.13,.013).rotation.x=PI/2
+}
+block(8.66,3.16,1.87,.87);
 // Batch repeated static objects
 let batches=new Map();
 for(let o of [...scene.children]){
@@ -288,5 +420,5 @@ for(let o of [...scene.children]){
 }
 for(let arr of batches.values()){if(arr.length<2)continue;let first=arr[0],b=new T.InstancedMesh(first.geometry,first.material,arr.length);b.receiveShadow=true;b.castShadow=first.castShadow;arr.forEach((o,i)=>{o.updateMatrix();b.setMatrixAt(i,o.matrix);scene.remove(o)});scene.add(b)}
 const torch=new T.SpotLight(0xffe4b6,0,22,.42,.63);scene.add(torch,torch.target);
-const motes=new T.BufferGeometry(),dust=new T.Points(motes,new T.PointsMaterial({size:.028,color:0xffde94,transparent:true,opacity:.66}));
+const motes=new T.BufferGeometry(),dust=new T.Points(motes,new T.PointsMaterial({size:.028,color:0xffebb8,transparent:true,opacity:.41}));
 motes.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:1450*3},()=>R(-11,11)),3));scene.add(dust);
