@@ -287,21 +287,28 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #epilogue{font:italic clamp(16px,4vmin,23px) Georgia;margin:0 12px 22px}
 @media(max-height:440px),(max-width:480px){#choices button,#answers button{font-size:13px;min-height:36px;padding:7px 10px}#subtitleLine,#words{font-size:16px}}
 </style>
-</head><body><div id="palm" hidden><svg viewBox="0 0 600 430">
-<defs><radialGradient id="skin"><stop stop-color="#f9d6a8"/><stop offset=".8" stop-color="#d69c71"/><stop offset="1" stop-color="#b3714c"/></radialGradient></defs>
-<g transform="rotate(-9 300 220)"><path fill="url(#skin)" stroke="#975939" stroke-width="3" d="M215 458L219 358Q210 331 172 295L95 216C77 190 102 171 126 185L196 230Q210 237 206 210L179 86Q176 51 207 61Q220 64 225 89L251 181L246 44Q249 7 278 26Q287 33 288 61L302 174L316 52Q322 24 346 38Q358 44 352 80L342 186L372 102Q386 71 406 95Q414 105 402 139L379 226Q372 322 339 356L347 466Z"/>
-<path fill="none" stroke="#93492f66" stroke-width="3" d="M199 236Q256 251 261 321M237 205Q305 226 363 200M237 299Q280 278 346 287M231 346Q283 358 331 343M193 119l25 -4M251 101l28 -2M317 103l23 3M373 139l21 6"/>
-<path class="ink" fill="none" stroke="#293e63" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.2" d="M248 238Q226 220 225 254Q226 279 247 260M235 267l4 5l-6 4 M258 235l1 30 M270 264l2 -31l19 32l-1 -32 M301 264l11 -34l11 35M305 253l12 -1 M333 263l1 -32q28 -2 2 16l17 17"/></g></svg></div>
-<section id="ending" hidden><div><small>GÖÇÜK &nbsp; / &nbsp; SON</small><div id="endTitle"></div><div id="epilogue"></div><button id="replay">Kutudan devam et</button> <button id="newRun">Baştan başla</button></div></section>
-
-<canvas id="evidence" hidden></canvas><section id="lines" hidden><small id="who"></small><div id="words"></div><div id="answers"></div><div hidden id="countdown"></div></section><section id="cinema" hidden><small id="place"></small><button id="skip">Atla ›</button><small id="speaker"></small><div id="subtitleLine"></div><div id="choices"></div></section><canvas id="view"></canvas><div id="shade"></div>
-<div id="play" hidden><div id="task"><small>İLK İZ</small><div id="goal"></div></div><div id="tools"><button id="flash" aria-label="El feneri"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(35)"><path d="M6 7H18L15 12V22H9V12Z M12 2V5 M5 2L7 5 M19 2L17 5 M9 12H15"/></svg></button><button id="pause" aria-label="Duraklat">Ⅱ</button></div><div id="toast" hidden></div><div id="dot"></div><button id="use" hidden></button><div id="hint">WASD · Yürü　 Shift · Koş　 Boşluk · Zıpla　 Fare · Bak　 E · İncele　 F · Fener　 Esc · Menü</div><div id="pad"><div id="nub"></div></div><button id="jump">↑</button></div>
-<div id="menu"><div class="tag">NEVŞEHİR &nbsp; / &nbsp; EKİM 2006</div><h1>GÖÇÜK</h1><div id="subtitle">HİKÂYE MODU</div><button id="start" disabled>Hazırlanıyor…</button><div id="options"><button id="quality">Grafik · Yüksek</button><button id="full">Tam ekran</button><button id="reset" hidden>Baştan başla</button></div><label id="sense">Hassasiyet <input id="sensitivity" type="range" min="50" max="240" step="5" value="120"><output id="percent">%120</output></label><footer><span>AKÇEÖREN &nbsp; • &nbsp; DEDENİN EVİ</span><span>ALFA &nbsp; 0.0.8</span></footer></div>
-<div id="inspect" hidden><button id="backWorld">‹ Geri</button><div id="caption"></div></div>
-<div id="printView" hidden><button id="backPrint">‹ Geri</button><div id="snapshot"><canvas id="print" width="930" height="600"></canvas>Önce çiçeğe bas, sonra sola çek. &nbsp; 1989</div></div>
-<section id="letter" hidden role="dialog" aria-label="Mektup"><div id="mailRig" role="img">
-<div id="envBack"></div><div id="flapPivot"><div id="flap"></div><div id="seal"></div></div>
-<div id="fold"><div id="upper"></div><div id="lower"></div><div id="reverse"></div></div>
-<div id="pocket"><div id="sides"></div><div id="bottomShade"><div id="bottomFold"></div></div></div></div>
-<button id="putAway" aria-label="Mektubu kaldır">×</button></section>
-<script src="three.min.js"></script><script src="materials.js?v=0080"></script><script src="world.js?v=0080"></script><script src="game.js?v=0080"></script></body></html>
+<style>
+#menu{background:linear-gradient(90deg,#100f0de8,transparent 77%),linear-gradient(transparent 70%,#14100889)}
+#subtitle{font:italic clamp(23px,5vmin,39px) Georgia;letter-spacing:.03em;color:#f4d8a3}
+#flash,#dot{display:none!important}
+#task{max-width:min(67vw,375px)}
+#play #use{max-width:55vw;font-size:14px;white-space:normal}
+#cinema{border-block:6vh solid #090908}
+#place{font-size:10px;letter-spacing:.13em}
+#caption10{position:absolute;bottom:10%;width:100%;text-align:center;font:italic 22px Georgia}
+#shade{background:radial-gradient(ellipse at center,transparent 45%,#2d170a59 100%)}
+#fade{position:fixed;inset:0;background:#090908;opacity:0;pointer-events:none;z-index:16}
+#ending{background:radial-gradient(ellipse at center,#29251d,#090a09);align-items:center;padding:0}
+#ending h1{font-size:clamp(50px,12vmin,100px)}
+#epilogue{margin:12px 0 26px}
+#hint{max-width:80vw}
+#answers button{background:#211c15e8}
+#lines{background:linear-gradient(transparent 27%,#110d09ed)}
+#toast{pointer-events:none}
+@media(max-height:420px){#subtitle{margin-bottom:12px}#options button{font-size:13px}#subtitleLine{max-width:83vw}}
+</style></head><body>
+<section id="ending" hidden><div><small>I &nbsp; / &nbsp; SON YAZ</small><h1>GÖÇÜK</h1><div id="epilogue">Sıradaki bölüm &nbsp; · &nbsp; İstanbul, 2006</div><button id="again">Son Yaz’ı tekrar oyna</button></div></section>
+<div id="fade"></div><section id="lines" hidden><small id="who"></small><div id="words"></div><div id="answers"></div><div hidden id="countdown"></div></section><section id="cinema" hidden><small id="place"></small><button id="skip">Atla ›</button><small id="speaker"></small><div id="subtitleLine"></div><div id="choices"></div></section><canvas id="view"></canvas><div id="shade"></div>
+<div id="play" hidden><div id="task"><small>SON YAZ</small><div id="goal"></div></div><div id="tools"><button id="flash" aria-label="El feneri"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(35)"><path d="M6 7H18L15 12V22H9V12Z M12 2V5 M5 2L7 5 M19 2L17 5 M9 12H15"/></svg></button><button id="pause" aria-label="Duraklat">Ⅱ</button></div><div id="toast" hidden></div><div id="dot"></div><button id="use" hidden></button><div id="hint">WASD · Yürü　 Shift · Koş　 Boşluk · Zıpla　 Fare · Bak　 E · İncele　  Esc · Menü</div><div id="pad"><div id="nub"></div></div><button id="jump">↑</button></div>
+<div id="menu"><div class="tag">NEVŞEHİR &nbsp; / &nbsp; 17 AĞUSTOS 1989</div><h1>GÖÇÜK</h1><div id="subtitle">I &nbsp; / &nbsp; Son Yaz</div><button id="start" disabled>Hazırlanıyor…</button><div id="options"><button id="quality">Grafik · Yüksek</button><button id="full">Tam ekran</button><button id="reset" hidden>Baştan başla</button></div><label id="sense">Hassasiyet <input id="sensitivity" type="range" min="50" max="240" step="5" value="120"><output id="percent">%120</output></label><footer><span>AKÇEÖREN &nbsp; • &nbsp; DEDENİN EVİ</span><span>ALFA &nbsp; 0.1.0</span></footer></div>
+<script src="three.min.js"></script><script src="materials.js?v=0100"></script><script src="world.js?v=0100"></script><script src="summer.js?v=0100"></script></body></html>
