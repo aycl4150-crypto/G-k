@@ -608,7 +608,7 @@ const shade=mesh(new T.PlaneGeometry(3.45,6.55),shadow,0,.032,0,1,1,1);shade.rot
 const highway=new T.Group();scene.add(highway);highway.visible=false;
 const bend=s=>7*sin(s*.046)+3.3*sin(s*.087);
 {
-const geo=new T.PlaneGeometry(130,480,130,320).rotateX(-PI/2),p=geo.attributes.position,cs=[];
+const geo=new T.PlaneGeometry(130,480,130,$("speed11")?960:320).rotateX(-PI/2),p=geo.attributes.position,cs=[];
 for(let i=0;i<p.count;i++){
  const s=180-p.getZ(i),x=p.getX(i),v=abs(x-bend(s)),f=clamp((v-3)/4,0,1);
  p.setY(i,f*(.28*sin(x*3+s)+.9*cos(x*.48+s*.08)+max(0,v-7)*(.35+.17*sin(s*.1+x*.09))));
@@ -691,7 +691,28 @@ scene.add(friend9);friend9.visible=false;
  batch(depot);
  const caveRock=mat(0x9f8569,maps.tuff),plank=mat(0x72573e,maps.timber),geo=new T.IcosahedronGeometry(1,1);
  function rock(x,y,z,w,h,d,root=gallery){let a=add(geo,caveRock,x,y,z,w,h,d);root.add(a);a.rotation.z=R(-.18,.18)}
- gallery.add(box(caveRock,0,4.79,0,14,1,27),box(caveRock,0,2,-10,13,7,1),box(caveRock,0,2,11,13,7,1));
+ gallery.add(box(caveRock,0,4.79,0,14,1,27),box(caveRock,0,2,-10,13,7,1));
+ if($('speed11')){
+ const daylight=new T.PointLight(0xffe0a6,95,17);daylight.position.set(0,2.1,16);gallery.add(daylight);
+ for(let i=12;i<30;i+=2){
+ let x=max(0,(i-13)*.42);
+ rock(x,4.96,i,6.23,1.5,3.28);
+ for(let j of [-1,1])rock(x+j*5.01,1.3,i,2.13,3.61,3.1);
+ }
+ for(let z of [11.5,16,20.5,25]){
+ let x=max(0,(z-13)*.42);
+ for(let j of [-1,1])gallery.add(box(plank,x+j*2.3,1.64,z,.231,3.42,.28));
+ gallery.add(box(plank,x,3.18,z,5.55,.301,.4))
+ }
+ for(let i=11;i<29;i++){
+ let x=max(0,(i-13)*.42);
+ gallery.add(box(wood,x,-.04,i,1.93,.079,.21));
+ for(let j of [-1,1])gallery.add(beam(iron,V(x+j*.72,.018,i-.5),V(x+j*.72+(i>=13?.42:0),.018,i+.5),.042))
+ }
+ gallery.add(box(caveRock,3,-.31,19,17,.52,24));
+ gallery.add(box(new T.MeshBasicMaterial({color:0xffebba}),6,1,30,14,9,.2))
+ }else gallery.add(box(caveRock,0,2,11,13,7,1))
+
  for(let i=-10;i<=11;i+=2){
  rock(0,4.93,i,6.2,1.51,3.2);
  for(let j of [-1,1]){
@@ -708,7 +729,7 @@ scene.add(friend9);friend9.visible=false;
  for(let i=0;i<52;i++)rock(R(-3,3),R(.1,1.47),R(-9.7,-8.2),R(.45,1.22),R(.34,1.03),R(.51,1.18));
  for(let i=0;i<33;i++)rock(R(-2.7,2.7),R(.1,2.61),R(-4.2,-3.5),.94,1.11,.98,falling);
  falling.position.y=8;
- gallery.add(box(teal,0,.26,-6.94,.78,.51,.52),box(aged,0,.535,-6.94,.83,.075,.56),box(brass,0,.38,-6.65,.135,.119,.041));
+ if(!$('speed11'))gallery.add(box(teal,0,.26,-6.94,.78,.51,.52),box(aged,0,.535,-6.94,.83,.075,.56),box(brass,0,.38,-6.65,.135,.119,.041));
  const light=new T.PointLight(0xffb867,32,9);light.position.set(.58,1.97,-6.15);gallery.add(light);
  const blue=new T.PointLight(0x91b6db,42,12);blue.position.set(-1,2.46,7.2);gallery.add(blue);
  batch(gallery)
