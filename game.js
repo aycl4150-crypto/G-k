@@ -11,7 +11,7 @@ function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(
 function resize(){
  cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?78:65;cam.updateProjectionMatrix();
  renderer.setPixelRatio(min(devicePixelRatio,[.72,1,1.5][level]));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=level>0;renderer.shadowMap.needsUpdate=true;grass.visible=level>0;dust.visible=level>0;
- $('quality').textContent='Grafik · '+['Düşük','Orta','Yüksek'][level];clearKeys();if(typeof inspectingState==='function'&&inspectingState())inspect()
+ $('quality').textContent='Grafik · '+['Düşük','Orta','Yüksek'][level];clearKeys();if(window.storyLoaded&&dialogue)renderer.render(scene,cam);if(typeof inspectingState==='function'&&inspectingState())inspect()
 }
 function clearStick(){stick=null;mx=mz=0;pad.classList.remove('drag');pad.style.transform=$('nub').style.transform=''}
 function clearKeys(){for(let k in keys)keys[k]=false;clearStick();drag=null}
@@ -23,7 +23,7 @@ $('quality').onclick=()=>{level=(level+2)%3;resize()};
 $('full').hidden=!document.documentElement.requestFullscreen;
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$('full').textContent='Tam ekran desteklenmiyor'}};
 document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Tam ekrandan çık':'Tam ekran'};
-$('reset').onclick=()=>{location.reload()};
+$('reset').onclick=()=>{try{localStorage.removeItem(saveKey)}catch{}location.reload()};
 $('start').onclick=begin;$('pause').onclick=pause;
 // The print is developed from the actual chest with the latch in its open position.
 function inspectingState(){return window.readyToInspect&&inspecting}
@@ -152,7 +152,7 @@ function openMail(id){
 function closeMail(){
  if(!reading)return;
  if(!reader.classList.contains('ready')){frames.forEach(a=>a.finish());reader.classList.add('ready');if(currentLetter)done=true;return}
- if(currentLetter===0)mailRead=true;
+ if(currentLetter===0)mailRead=true;else if(!chapter)recordStage(1);
  reading=false;reader.hidden=true;frames.splice(0).forEach(a=>a.cancel());(currentLetter?chestLetter:mail).visible=true;rig.style.scale='';begin()
 }
 $('putAway').onclick=closeMail;
@@ -163,9 +163,90 @@ reader.onclick=e=>{
  reader.classList.toggle('large');rig.style.scale=reader.classList.contains('large')?'1.1':'1'
 };
 
+window.storyLoaded=true;let chapter=0,dialogue=false,saveKey='gocuk-kuru-1';
+function recordStage(n){
+ chapter=n;try{localStorage.setItem(saveKey,String(n))}catch{}
+}
+function resumeStory(){
+ let n=0;try{n=Number(localStorage.getItem(saveKey))}catch{}
+ if(![1,2,3].includes(n))return;
+ chapter=n;mailRead=hasKey=opened=unlocked=done=hatchOpen=true;
+ hatchAngle=1.8;hatch.rotation.y=-1.8;spare.visible=false;doorAngle=hinge.rotation.y=PI/2;
+ slide=.136;bolt.position.x=-slide;lidAngle=1.48;lid.rotation.x=-lidAngle;
+ user.set(0,0,n===1?6:17);yaw=PI;renderer.shadowMap.needsUpdate=true;
+ $('reset').hidden=false
+}
+function dialogueShot(x,y,z,tx,ty,tz){
+ release();dialogue=true;$('lines').hidden=false;
+ cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);sky.position.copy(cam.position);torch.intensity=0;
+ renderer.render(scene,cam)
+}
+function say(who,line,options){
+ $('who').textContent=who;$('words').textContent=line;
+ const row=$('answers');row.replaceChildren();
+ for(let [label,fn] of options){
+ let b=document.createElement('button');b.textContent=label;b.onclick=fn;row.append(b)
+ }
+}
+function endTalk(){
+ dialogue=false;$('lines').hidden=true;begin()
+}
+function sequence(lines,finish){
+ let next=()=>{let [name,line]=lines.shift();say(name,line,[[lines.length?'Devam  ›':'Tamam',lines.length?next:finish]])};next()
+}
+function salihTalk(){
+ let heard=chapter>=2;
+ dialogueShot(-1.76,1.53,21.86,-3.45,1.05,20);
+ const finish=()=>{if(chapter<2)recordStage(2);endTalk();yaw=PI;pitch=0};
+ function ask(){
+ say('Salih','Şu iki kemeri görüyor musun? Çocukken koyunları orada sulardık.',[
+ ['O sabah ne gördün?',()=>{heard=true;sequence([
+ ['Salih','Sürü birden dağıldı. Bir kamyon, derenin içinde farlarını yakmış, öylece duruyor.'],
+ ['Alperen','Şoförü gördün mü?'],
+ ['Salih','Yola eğilmişti. Ben aşağı inene kadar çoktan gitmişti. Bir de o ses kesilmişti.'],
+ ['Alperen','Ne sesi?'],
+ ['Salih','Taşa taş vurur gibi. İki kısa, bir uzun. İçeriden geliyordu.']
+ ],ask)}],
+ ['Dedem ne buldu?',()=>sequence([
+ ['Salih','Arama bitince kemerlerden birini ördüler. Deden günlerce gelip o duvarın dibinde oturdu.'],
+ ['Salih','Bir sabah elinde kırmızı boyayla geldi. “Bir daha burayı kazarlarsa nereden başlayacaklarını bilsinler,” dedi.']
+ ],ask)],
+ ...(heard?[[ 'Kemerlere bakacağım.',finish]]:[])])
+ }
+ if(chapter>=2)return ask();
+ sequence([['Alperen','Salih amca? Ben Alperen. Tamer Öztürk’ün torunu.'],['Salih','Biliyorum oğlum. Daha yokuşun başında tanıdım seni. Deden gibi yürüyorsun.'],['Alperen','Yücel’in kaybolduğu sabahı sormaya geldim. Dedem beni buraya niye gönderdi?']],ask)
+}
+function takeFrame(){
+ if(!lit){toast('Kemer gölgede kalıyor. Feneri aç.');return}
+ let target=V(2.8,1.29,30.78).project(cam);
+ if(target.z>1||target.z< -1||abs(target.x)>.26||abs(target.y)>.32){toast('Kırmızı işareti kadrajın ortasına getir.');return}
+ renderer.render(scene,cam);
+ const c=$('evidence');c.width=canvas.width;c.height=canvas.height;c.getContext('2d').drawImage(canvas,0,0);
+ release();dialogue=true;$('lines').hidden=c.hidden=false;
+ c.animate([{filter:'brightness(6)'},{filter:'brightness(1)'}],{duration:460});
+ say('Alperen  ·  Kare 01','İki kısa, bir uzun… Yücel’le saklambaç oynarken birbirimize böyle haber verirdik.',[['Çınar’ı ara',()=>{
+ c.hidden=true;sequence([
+ ['Çınar Atmaca  ·  Telefon','Alo? Alperen, iyi misin?'],
+ ['Alperen','Çınar, o sabah burada bir kamyon durmuş. Derenin eski yolunu bulabilir misin?'],
+ ['Çınar Atmaca  ·  Telefon','Dur, babamın haritasını açıyorum… Köprü yapılmadan önce mi?'],
+ ['Alperen','Evet. Seksen dokuz yazı.'],
+ ['Çınar Atmaca  ·  Telefon','Burada bir kantar varmış. Köyden çıkan her kamyon oradan geçiyorsa…'],
+ ['Alperen','…plakaları bir yere yazmışlardır. Sabah kantarda buluşalım.']
+ ],()=>{recordStage(3);endTalk();toast('Kuru Dere tamamlandı  ·  Sıradaki durak, eski kantar.')})
+ }],['Yeniden çek',()=>{c.hidden=true;endTalk()}]])
+}
+function valleyScan(item){
+ item(-3.45,20,3.25,'Salih’le konuş',salihTalk);
+ if(chapter===2){
+ item(-2.8,30.43,3.65,'Kemeri incele',()=>toast('Su yalakları hâlâ burada. Bu kemerin arkası açık.'));
+ item(2.8,30.65,4.2,'Fotoğraf çek',takeFrame)
+ }
+}
+
 function scan(){
  let items=[],indoor=user.z<-3&&user.z>-9&&user.x>-2.5&&user.x<6.5;
  function item(x,z,r,label,action){let d=Math.hypot(user.x-x,user.z-z);if(d<r)items.push({d,label,action})}
+ if(done)valleyScan(item);
  if(!indoor){
  if(user.z>4.35)item(2.5,4.52,1.9,mailRead?'Mektubu tekrar oku':'Zarfı aç',()=>openMail(0));
  if(mailRead&&!hasKey&&user.z<-.53){
@@ -178,7 +259,7 @@ function scan(){
  if(!unlocked||lidAngle>1.2)item(2,-7.52,1.95,!unlocked?'Sandığa yaklaş':done?'Mektubu tekrar oku':'Zarfı al',!unlocked?inspect:()=>openMail(1));
  }
  near=items.sort((a,b)=>a.d-b.d)[0];$('use').hidden=!near;if(near)$('use').textContent=(mobile?'':'E  ·  ')+near.label;
- let g=done?'Yeni iz · Kuru Dere’deki çoban':unlocked?'Sandıkta bir zarf var.':opened?'Tamer’in araştırmasını çöz.':hasKey?'Dedenin evine gir.':mailRead?'Annenin tarif ettiği yeri bul.':'Dedenin evine gir.';
+ document.querySelector('#task small').textContent=done?'KURU DERE':'İLK İZ';let g=done?(chapter===3?'Bölüm sonu · Sıradaki durak, eski kantar.':chapter===2?'Örülü kemerdeki izi fotoğrafla.':indoor?'Avlu kapısından yola çık.':'Tabelaları izle, Salih’i bul.'):unlocked?'Sandıkta bir zarf var.':opened?'Tamer’in araştırmasını çöz.':hasKey?'Dedenin evine gir.':mailRead?'Annenin tarif ettiği yeri bul.':'Dedenin evine gir.';
  if($('goal').textContent!==g)$('goal').textContent=g
 }
 function interact(){if(playing){scan();near?.action();if(playing)scan()}}
@@ -186,7 +267,7 @@ $('use').onclick=interact;
 function jump(){if(playing&&user.y<=0)fall=4.25}
 function flash(){lit=!lit;$('flash').classList.toggle('active',lit)}
 $('jump').onpointerdown=jump;$('flash').onclick=flash;
-onkeydown=e=>{if(e.repeat)return;if(reading){if(['Escape','KeyE','Enter'].includes(e.code))closeMail();return}if(!playing){if(['Escape','KeyE'].includes(e.code))leave();return}keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')flash();if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='Escape')pause()};
+onkeydown=e=>{if(e.repeat)return;if(dialogue){if(e.code==='Escape'){$('evidence').hidden=true;endTalk()}else if(e.code==='KeyE')$('answers').firstChild.click();return}if(reading){if(['Escape','KeyE','Enter'].includes(e.code))closeMail();return}if(!playing){if(['Escape','KeyE'].includes(e.code))leave();return}keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyF')flash();if(e.code==='Space'){e.preventDefault();jump()}if(e.code==='Escape')pause()};
 onkeyup=e=>keys[e.code]=false;onblur=pause;document.onpointerlockchange=()=>{if(!document.pointerLockElement&&playing)pause()};
 function look(dx,dy,touch=false){let scale=sens*(touch?clamp(3.45/min(innerWidth,innerHeight),.0055,.011):.0025);yaw-=dx*scale;pitch=clamp(pitch-dy*scale*.86,-1.38,1.38)}
 document.onmousemove=e=>{if(playing&&document.pointerLockElement&&Math.hypot(e.movementX,e.movementY)<240)look(e.movementX,e.movementY)};
@@ -218,7 +299,7 @@ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(e.p
 function openAt(x,z){
  if(doorAngle<1.4&&abs(z+3)<.36&&abs(x-2)<.96)return false;
  if(doorAngle>=1.4&&abs(x-1.21)<.35&&z<-2.75&&z>-4.85)return false;
- return abs(x)<21&&abs(z)<21&&!blocks.some(b=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3])
+ return ((abs(x)<21&&abs(z)<21)||(abs(x)<6.75&&z>=20&&z<30.2))&&!blocks.some(b=>x>b[0]&&x<b[1]&&z>b[2]&&z<b[3])
 }
 function move(dt){
  let a=(+!!keys.KeyD)-(+!!keys.KeyA)+mx,b=(+!!keys.KeyS)-(+!!keys.KeyW)+mz,l=Math.hypot(a,b),s=(keys.ShiftLeft||keys.ShiftRight?5.5:3.1)*dt/max(1,l);
@@ -230,7 +311,7 @@ function move(dt){
 }
 let then=performance.now();
 function render(now){
- if(inspecting){then=now;requestAnimationFrame(render);return}
+ if(dialogue||inspecting){then=now;requestAnimationFrame(render);return}
  if(started&&!playing&&!renderer.shadowMap.needsUpdate){then=now;requestAnimationFrame(render);return}
  let dt=min(.09,(now-then)*.001);then=now;if(playing||!started)time+=dt;
  if(playing){
@@ -241,8 +322,8 @@ function render(now){
  }
  if(started){cam.position.set(user.x,1.61+user.y+height(user.x,user.z)+sin(step)*.032*walk,user.z);cam.rotation.set(pitch,yaw,.006*cos(step*.5)*walk,'YXZ')}
  else{cam.position.set(-4.1+.26*sin(time*.16),1.67,13.1);cam.lookAt(-1.95,2.48,0)}
- breeze.value=time;sky.position.copy(cam.position);swing.rotation.x=.105*sin(time*1.8);dust.rotation.y=time*.023;dust.position.y=sin(time*.45);
+ flock.forEach((h,i)=>h.rotation.x=.62+.58*sin(time*1.7+i));shepherd.scale.y=1+.003*sin(time*2);breeze.value=time;sky.position.copy(cam.position);swing.rotation.x=.105*sin(time*1.8);dust.rotation.y=time*.023;dust.position.y=sin(time*.45);
  torch.position.copy(cam.position);torch.target.position.copy(cam.position).add(cam.getWorldDirection(V()));torch.intensity=lit?52:0;
  renderer.render(scene,cam);requestAnimationFrame(render)
 }
-Promise.all(loads).then(()=>{printPhoto();render(performance.now());$('start').innerHTML='Oyuna başla <b>→</b>';$('start').disabled=false;});
+Promise.all(loads).then(()=>{printPhoto();resumeStory();render(performance.now());$('start').innerHTML=(chapter?'Devam et':'Oyuna başla')+' <b>→</b>';$('start').disabled=false;});

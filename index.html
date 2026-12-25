@@ -260,10 +260,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #backWorld,#backPrint,#caption{position:absolute;z-index:2;background:#131516cc;color:#fff4de;padding:12px 16px;border:1px solid #d2b58666;border-radius:22px;top:var(--t);left:var(--l)}
 #caption{top:auto;bottom:var(--b);left:50%;transform:translateX(-50%);font-size:14px;width:max-content;max-width:90vw;pointer-events:none}
 @media(max-aspect-ratio:1/1){#snapshot{width:92vw}}
+
+#lines{position:fixed;inset:0;background:linear-gradient(transparent 38%,#090807ef);display:flex;flex-direction:column;justify-content:end;align-items:center;padding:0 var(--r) var(--b) var(--l);text-align:center;z-index:14}
+#words{font:clamp(16px,4.3vmin,23px)/1.24 Georgia;max-width:680px;margin:7px 0;text-shadow:0 2px 4px black}
+#answers{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+#answers button{border:1px solid #eed5a470;border-radius:30px;background:#181712dc;padding:11px 14px;font-size:14px}
+#evidence{z-index:13;width:100%;height:100%;object-fit:contain;background:black}
+@media(max-width:540px){#answers button{padding:9px;font-size:13px}}
 </style></head><body>
-<canvas id="view"></canvas><div id="shade"></div>
+<canvas id="evidence" hidden></canvas><section id="lines" hidden><small id="who"></small><div id="words"></div><div id="answers"></div></section><canvas id="view"></canvas><div id="shade"></div>
 <div id="play" hidden><div id="task"><small>İLK İZ</small><div id="goal"></div></div><div id="tools"><button id="flash" aria-label="El feneri"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" transform="rotate(35)"><path d="M6 7H18L15 12V22H9V12Z M12 2V5 M5 2L7 5 M19 2L17 5 M9 12H15"/></svg></button><button id="pause" aria-label="Duraklat">Ⅱ</button></div><div id="toast" hidden></div><div id="dot"></div><button id="use" hidden></button><div id="hint">WASD · Yürü　 Shift · Koş　 Boşluk · Zıpla　 Fare · Bak　 E · İncele　 F · Fener　 Esc · Menü</div><div id="pad"><div id="nub"></div></div><button id="jump">↑</button></div>
-<div id="menu"><div class="tag">NEVŞEHİR &nbsp; / &nbsp; EKİM 2006</div><h1>GÖÇÜK</h1><div id="subtitle">BENEATH THE RUBBLE</div><button id="start" disabled>Hazırlanıyor…</button><div id="options"><button id="quality">Grafik · Yüksek</button><button id="full">Tam ekran</button><button id="reset" hidden>Baştan başla</button></div><label id="sense">Hassasiyet <input id="sensitivity" type="range" min="50" max="240" step="5" value="120"><output id="percent">%120</output></label><footer><span>AKÇEÖREN &nbsp; • &nbsp; DEDENİN EVİ</span><span>ALFA &nbsp; 0.0.5.1</span></footer></div>
+<div id="menu"><div class="tag">NEVŞEHİR &nbsp; / &nbsp; EKİM 2006</div><h1>GÖÇÜK</h1><div id="subtitle">BENEATH THE RUBBLE</div><button id="start" disabled>Hazırlanıyor…</button><div id="options"><button id="quality">Grafik · Yüksek</button><button id="full">Tam ekran</button><button id="reset" hidden>Baştan başla</button></div><label id="sense">Hassasiyet <input id="sensitivity" type="range" min="50" max="240" step="5" value="120"><output id="percent">%120</output></label><footer><span>AKÇEÖREN &nbsp; • &nbsp; DEDENİN EVİ</span><span>ALFA &nbsp; 0.0.6</span></footer></div>
 <div id="inspect" hidden><button id="backWorld">‹ Geri</button><div id="caption"></div></div>
 <div id="printView" hidden><button id="backPrint">‹ Geri</button><div id="snapshot"><canvas id="print" width="930" height="600"></canvas>Önce çiçeğe bas, sonra sola çek. &nbsp; 1989</div></div>
 <section id="letter" hidden role="dialog" aria-label="Mektup"><div id="mailRig" role="img">
@@ -271,4 +278,4 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div id="fold"><div id="upper"></div><div id="lower"></div><div id="reverse"></div></div>
 <div id="pocket"><div id="sides"></div><div id="bottomShade"><div id="bottomFold"></div></div></div></div>
 <button id="putAway" aria-label="Mektubu kaldır">×</button></section>
-<script src="three.min.js"></script><script src="materials.js?v=0051"></script><script src="world.js?v=0051"></script><script src="game.js?v=0051"></script></body></html>
+<script src="three.min.js"></script><script src="materials.js?v=0060"></script><script src="world.js?v=0060"></script><script src="game.js?v=0060"></script></body></html>

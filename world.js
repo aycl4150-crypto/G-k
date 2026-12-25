@@ -60,7 +60,7 @@ function box(m,...args){return add(cube,m,...args)}
 function post(m,x,y,z,r,h){return add(round,m,x,y,z,r,h,r)}
 function beam(m,a,b,r){let p=a.clone().lerp(b,.5),o=post(m,p.x,p.y,p.z,r,a.distanceTo(b));o.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize());return o}
 function block(x,z,w,d){blocks.push([x-w/2-.28,x+w/2+.28,z-d/2-.28,z+d/2+.28])}
-function height(x,z){let f=clamp((Math.hypot(x,z)-11)/14,0,1);return f*(1.1*sin(x*.35)+.85*cos(z*.38)+.65*sin(x*.37+z*.22)+max(0,Math.hypot(x,z)-26)*.072)-.025}
+function height(x,z){let f=clamp((Math.hypot(x,z)-11)/14,0,1);return (1-clamp((z-12)/5,0,1)*clamp((9-abs(x))/3,0,1))*f*(1.1*sin(x*.35)+.85*cos(z*.38)+.65*sin(x*.37+z*.22)+max(0,Math.hypot(x,z)-26)*.072)-.025}
 function road(x,z){return abs(x-2.4*sin(z*.24)-.8)}
 function paint(geo,colors){geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()}
 let land=new T.PlaneGeometry(170,170,222,222).rotateX(-PI/2),pos=land.attributes.position,colors=[];
@@ -463,6 +463,72 @@ for(let j=0;j<4;j++)for(let i=0;i<6-j;i++){
  post(aged,x,y,2.74,.13,.013).rotation.x=PI/2
 }
 block(8.66,3.16,1.87,.87);
+// Kuru Dere, south of the courtyard
+const shepherd=new T.Group(),flock=[];
+{
+const wool=mat(0xe4d8bb),coat=mat(0x645142),trousers=mat(0x343235),skin=mat(0xad7552),felt=mat(0x342d25);
+const sphere=new T.SphereGeometry(1,16,12);
+function oval(group,m,x,y,z,a,b,c){let p=add(sphere,m,x,y,z,a,b,c);group.add(p);return p}
+scene.add(shepherd);shepherd.position.set(-3.45,-.025,20);shepherd.rotation.y=.75;
+function part(...args){return oval(shepherd,...args)}
+part(coat,0,1.08,0,.27,.42,.19);part(coat,0,.94,0,.286,.26,.2);
+part(skin,0,1.53,0,.116,.161,.125);part(wool,0,1.455,.052,.119,.128,.106);
+part(felt,0,1.658,-.022,.153,.069,.154);part(felt,0,1.633,.105,.126,.015,.111);
+part(skin,0,1.52,.129,.026,.042,.034);
+part(teal,0,1.344,0,.171,.069,.155);
+for(let i of [-1,1]){
+ part(skin,.114*i,1.535,0,.024,.04,.026);
+ part(iron,.049*i,1.56,.111,.015,.008,.008);
+ part(wool,.05*i,1.58,.109,.036,.009,.012);
+ part(trousers,.126*i,.48,0,.119,.457,.122);
+ part(felt,.13*i,.085,.052,.113,.091,.19);
+ part(coat,.246*i,1.157,.04,.099,.218,.108).rotation.x=-.33;
+ part(coat,.21*i,1.01,.201,.081,.09,.189).rotation.y=-i*.48;
+ part(skin,.113*i,1.018,.338,.077,.055,.061)
+}
+shepherd.add(beam(wood,V(.24,0,.42),V(.074,1.19,.34),.023));block(-3.45,20,.53,.53);
+for(let [x,z] of [[-5,22],[-4,23],[-5.68,24],[-4.8,25],[4.6,23],[5,24.1]]){
+ let s=new T.Group(),head=new T.Group();scene.add(s);s.add(head);s.position.set(x,height(x,z),z);s.rotation.y=R(-3,3);head.position.set(0,.55,.36);flock.push(head);
+ oval(s,wool,0,.52,0,.237,.256,.426);oval(head,coat,0,-.04,.09,.119,.144,.18);
+ for(let i of [-1,1]){oval(head,coat,.124*i,.024,.03,.088,.034,.047);for(let j of [-1,1])s.add(post(coat,.115*i,.2,.216*j,.037,.415))}
+ block(x,z,.41,.6)
+}
+const sign=painted(g=>{g.fillStyle='#29403e';g.fillRect(0,0,768,182);g.strokeStyle=g.fillStyle='#ffefcb';g.lineWidth=5;g.strokeRect(9,9,750,164);g.font='bold 89px Arial';g.fillText('KURU DERE  ↑',49,123,680)},768,182);
+for(let [x,z] of [[.15,8],[1.7,17]]){
+ let y=height(x,z);post(wood,x,y+.73,z+.09,.06,1.65);box(aged,x,y+1.53,z,1.73,.44,.09);surface(sign,x,y+1.53,z-.047,1.69,.4,PI,false);block(x,z,.15,.14)
+}
+const rock=mat(0xc9b297,maps.tuff),brick=mat(0x9c7256,maps.stone);
+for(let i=-6;i<=6;i++){
+ let x=i*1.45;add(new T.IcosahedronGeometry(1,2),rock,x,1,34.6+R(-.5,.5),2.65,R(3.4,6.1),2.42).rotation.z=.31*sin(i);
+}
+for(let i=0;i<470;i++){
+ let x=R(-7,7),z=R(22,31),r=R(.025,.155);add(blob,rock,x,height(x,z),z,r,r*.56,r*.82).rotation.y=R(0,6)
+}
+box(stone,0,1.35,31.55,14,3.1,.69);box(cream,0,2.93,31.5,14.2,.18,.96);
+for(let x of [-2.8,2.8]){
+ box(iron,x,.68,31.12,1.98,1.59,.16);
+ for(let i=-1;i<=1;i+=2)box(stone,x+i*1.16,.68,30.88,.38,1.56,.86);
+ for(let i=0;i<15;i++){
+ let a=PI*(i+.5)/15;
+ box(stone,x+1.143*cos(a),1.42+1.143*sin(a),30.88,.4,.274,.84).rotation.z=a;
+ box(iron,x+.48*cos(a),1.42+.48*sin(a),31.12,1,.23,.16).rotation.z=a
+ }
+ if(x>0){
+ for(let j=0;j<8;j++)for(let i=-2;i<=2;i++){
+ let dx=i*.438+(j%2)*.18;if(dx*dx+max(0,j*.29-1.23)**2>1.18)continue;
+ box(brick,x+dx,.13+j*.29,30.948+R(-.022,.022),.427,.277,.22)}
+ const mark=painted(g=>{
+ g.clearRect(0,0,768,480);g.strokeStyle='#731b0d';g.lineWidth=21;g.beginPath();g.moveTo(95,94);g.lineTo(323,389);g.moveTo(303,69);g.lineTo(82,365);g.stroke();g.fillStyle='#691907';g.font='italic bold 155px Georgia';g.fillText('89',369,312)
+ });mark.transparent=true;mark.depthWrite=false;surface(mark,x,1.29,30.78,.8,.5,PI,false)
+ }else{
+ for(let i=-4;i<=4;i++)post(iron,x+i*.21,1,30.775,.025,2.1);
+ box(stone,x,.17,30.18,2.45,.39,.26);block(x,30.18,2.45,.26);
+ for(let i of [-1,1])box(stone,x+i*1.1,.17,30.6,.25,.39,.72)
+ }
+}
+block(0,31,14,.99);
+}
+
 // Batch repeated static objects
 let batches=new Map();
 for(let o of [...scene.children]){
