@@ -140,6 +140,37 @@ const roadHeight=s=>.29*Math.max(0,1-((s-spanCentre)/7)**2);
 const tire11=mat(0x252125),chrome11=new T.MeshStandardMaterial({color:0xd4d5cb,metalness:.36,roughness:.35});
 const joint11=mat(0xca8f5c);
 function pipe11(o,m,a,b,r){return put(o,beam(m,V(...a),V(...b),r))}
+const tread12=painted((g,r)=>{
+ const grad=g.createLinearGradient(0,0,128,0);
+ ['#b8804200','#dbad6955','#57371c88','#301901e0','#57371c88','#dbad6955','#b8804200'].forEach((v,i)=>grad.addColorStop(i/6,v));
+ g.fillStyle=grad;g.fillRect(0,0,128,512);
+ for(let y=-32;y<544;y+=64)for(let i of [-1,1]){
+ g.strokeStyle='#331e10ba';g.lineWidth=15;g.beginPath();g.moveTo(64+i*3,y);g.lineTo(64+i*33,y+22);g.stroke()
+ }
+ for(let i=0;i<2200;i++)g.clearRect(128*r(),512*r(),r()*6,r()*7)
+},128,512);
+tread12.transparent=true;tread12.depthWrite=false;tread12.opacity=.98;tread12.side=T.DoubleSide;
+tread12.map.wrapT=T.RepeatWrapping;
+function trail12(){
+ const geo=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(6*8192),3),uv=new T.BufferAttribute(new Float32Array(4*8192),2);
+ const idx=[];for(let j=0;j<16382;j+=2)idx.push(j,j+1,j+2,j+2,j+1,j+3);
+ geo.setIndex(idx);geo.setAttribute('position',pos);geo.setAttribute('uv',uv);geo.setDrawRange(0,0);
+ let mesh=new T.Mesh(geo,tread12);path10.add(mesh);mesh.frustumCulled=false;
+ let prev=null,n=0,l=0;
+ return p=>{
+ if(!p){prev=null;n=l=0;geo.setDrawRange(0,0);return}
+ if(!prev){prev=p;return}
+ const dist=prev.distanceTo(p);if(dist<.14||n>=16384)return;
+ const dx=(p.z-prev.z)/dist,dz=(prev.x-p.x)/dist;
+ l+=dist;
+ const w=abs(p.z+spanCentre)<7.3||dist>3?0:.061+.005*sin(l*4);
+ for(let i of [-1,1]){
+ pos.setXYZ(n,p.x+i*w*dx,.006,p.z+i*w*dz);uv.setXY(n++,(i+1)/2,l/.38)
+ }
+ geo.setDrawRange(0,(n-2)*3);pos.needsUpdate=uv.needsUpdate=true;prev=p
+ }
+}
+const ease12=v=>{v=clamp(v,0,1);return v*v*(3-2*v)};
 function bicycle11(kid,color){
  const root=group(scene),rig=group(root),frame=group(rig),fork=group(rig,0,.49,.336);
  const rims=[],pedals=[],limbs=[];
@@ -176,16 +207,16 @@ function bicycle11(kid,color){
  batch(frame);
  const shad=painted(g=>{let c=g.createRadialGradient(64,64,2,64,64,63);c.addColorStop(0,'#261807aa');c.addColorStop(1,'#251a0900');g.fillStyle=c;g.fillRect(0,0,128,128)},128,128);shad.transparent=true;shad.depthWrite=false;
  put(root,surface(shad,0,.013,0,.89,1.81));
- const rider=group(rig);rider.scale.setScalar(.76/kid.scale.x);
+ const rider=group(rig);const size=kid.scale.x/.76,trail=trail12();
  // Independent articulated limbs keep shoes and hands on moving contact points.
  function link(m,r){return put(rider,add(round,m,0,0,0,r,1,r))}
  for(let i of [-1,1])limbs.push([link(jean10,.065),link(jean10,.054),egg(rider,jean10,0,0,0,.067,.067,.067),egg(rider,coal,0,0,0,.058,.051,.103),link(kid===me?ocean:cherry,.052),link(joint11,.04),egg(rider,joint11,0,0,0,.047,.045,.05)]);
  function stretch(o,a,b){let v=b.clone().sub(a);o.position.lerpVectors(a,b,.5);o.scale.y=v.length();o.quaternion.setFromUnitVectors(V(0,1,0),v.normalize())}
  let roll=0,turn=0;
  function update(s,side,v,steer,y,dt){
- const size=kid.scale.x/.76,angle=PI-Math.atan(slopeAt(s))-steer;
+ const angle=PI-Math.atan(slopeAt(s))-steer;
  root.position.set(track(s)+side,roadHeight(s)+.009,-s);root.rotation.y=angle;root.scale.setScalar(size);
- rig.rotation.z=y;fork.rotation.y=-steer*.5;
+ trail(V(0,0,-.462*size).applyQuaternion(root.quaternion).add(root.position));rig.rotation.z=y;fork.rotation.y=-steer*.5;
  roll+=dt*v/(.269*size);turn+=dt*v/(.635*size);
  rims.forEach(r=>r.rotation.x=roll);pedals.forEach(r=>r.rotation.x=turn);
  const bob=.006*sin(2*turn);
@@ -202,12 +233,47 @@ function bicycle11(kid,color){
  stretch(sleeve,shoulder,elbow);stretch(arm,elbow,grip);hand.position.copy(grip)
  }
  }
+ let parked=false,base,heading;
+ function off(t){
+ const k=ease12((t-.32)/1.85),side=kid===bro?-1:lane11<-.89?-1:1;
+ if(!parked){
+ const lift=sin(PI*k),release=ease12((k-.25)/.75);
+ rig.rotation.z=-side*.14*k;
+ kid.position.set(side*.57*k,.153*(1-k)+.071*lift,-.284+.11*k);
+ kid.rotation.x=.24*(1-k);
+ kid.rotation.z=side*.14*k;
+ for(let j=0;j<2;j++){
+ const i=j*2-1,[thigh,shin,knee,shoe,sleeve,arm,hand]=limbs[j];
+ const joint=(x,y,z)=>V(x*.76,y*.76,z*.76).applyQuaternion(kid.quaternion).add(kid.position);
+ const hip=joint(i*.113,.806,0),ankle=V(i*.127,.328-i*.109*cos(turn),-i*.109*sin(turn)-.015);
+ ankle.lerp(joint(i*.113,.07,.04),k);
+ if(i!==side){ankle.y+=.62*lift;ankle.z-=.39*lift}
+ else ankle.x+=side*.18*lift;
+ knee.position.lerpVectors(hip,ankle,.5);knee.position.z+=Math.sqrt(max(0,.283**2-ankle.distanceToSquared(hip)/4))*(1-k);
+ stretch(thigh,hip,knee.position);stretch(shin,knee.position,ankle);shoe.position.copy(ankle);
+ const shoulder=joint(i*.222,1.24,0),grip=V(i*.211,.278,-.087).applyQuaternion(fork.quaternion).add(fork.position);
+ grip.lerp(joint(i*.29,.713,0),release);
+ const elbow=shoulder.clone().lerp(grip,.5);elbow.y-=.057*(1-release);elbow.z-=.034*(1-release);
+ stretch(sleeve,shoulder,elbow);stretch(arm,elbow,grip);hand.position.copy(grip)
+ }
+ if(k<1)return;
+ base=kid.getWorldPosition(V());base.y=0;heading=root.rotation.y;mount(false);root.visible=true;parked=true
+ }
+ const a=ease12((t-2.17)/2.7),b=ease12((t-23)/7.9),x=track(735);
+ const dest=V(x+(kid===bro?.53:-.53),0,kid===bro?-735.44:-734.21);
+ kid.position.copy(base).lerp(dest,a);if(kid===me)kid.position.x-=.23*sin(a*PI);kid.position.z-=b*(kid===bro?1.32:2.14);
+ let angle=Math.atan2(dest.x-base.x,dest.z-base.z);
+ if(angle<0)angle+=2*PI;
+ const talk=kid===bro?5.57:2.44;
+ kid.rotation.y=heading+(angle-heading)*ease12((t-2.14)/.54)+(PI-angle)*ease12((t-4.27)/.73)+(talk-PI)*(ease12((t-6)/1.2)-ease12((t-22)/1));
+ animatePerson(kid,.85*(sin(a*PI)+sin(b*PI)))
+ }
  function mount(on){
  root.visible=on;const data=kid.userData;
  for(let o of [...data.legs,...data.arms])o.visible=!on;
- if(on)rig.add(kid);else{scene.add(kid);kid.rotation.set(0,0,0);data.head.rotation.x=0}
+ rider.visible=on;kid.scale.setScalar(on?.76:.76*size);if(on){parked=false;trail(null);rig.add(kid)}else{scene.add(kid);kid.rotation.set(0,0,0);data.head.rotation.x=0}
  }
- root.visible=false;return {root,kid,update,mount}
+ root.visible=false;return {root,kid,update,mount,off}
 }
 const bikeA=bicycle11(me,0x168b9d),bikeY=bicycle11(bro,0xe0a037);
 let pedalling=false,pace11=0,cruise=0,lead=0,lane11=-.34,lean=0,steering=0,waiting=false,lockedStop=false,braking=false,camPan=0,camTilt=0,rolling11=0;
@@ -263,7 +329,7 @@ function bikesView(dt){
  cam.lookAt(x+lane11*.68+sin(a)*1.51+.07,roadHeight(s)+.86,-s-cos(a)*1.51);
  cam.rotateZ(-lean*.14);
  if(mode==='talk'){
- cam.position.set(track(lead)+1.96,1.23,-lead-1.46);
+ cam.position.set(track(lead)-1.33,1.23,-lead-1.32);
  cam.lookAt(track(lead)+.38,.82,-lead)
  }
  $('speed11').textContent=Math.round(pace11*3.6)+' km/sa'+(waiting?'  ·  Yücel bekliyor':lockedStop?'  ·  Durak':'');
@@ -355,7 +421,7 @@ for(let i=0;i<12;i++){
 for(let i of [-1,1])put(path10,post(wood,track(735)+i*1.58,1.11,-735.91,.117,2.31));
 plank10(path10,wood,track(735),2.24,-735.91,3.47,.223,.249).rotation.z=.033;
 for(let i=0;i<70;i++){
- let s=R(717,737),x=track(s)+R(-3.5,3.5);boulder(path10,x,0,-s,.22,R(.09,.29),.19)
+ let s=R(717,737),x=track(s)+R(-3.5,3.5);if(abs(x-track(s))<1.94)continue;boulder(path10,x,0,-s,.22,R(.09,.29),.19)
 }
 for(let i=0;i<1200;i++){
  let s=R(0,735),x=track(s)+(i%2?-1:1)*R(1.79,3.92);if(abs(s-spanCentre)<10)continue;put(path10,add(blob,ivy,x,.036,-s,.15,.243,.156))
@@ -393,8 +459,71 @@ function marbleDrop(t,z){
  marb.rotation.set(k*56,0,k*11);
  marbleShadow.position.set(marb.position.x,.006,marb.position.z);
 }
-const tumble=group(gallery);for(let i=0;i<29;i++)boulder(tumble,R(-2.71,2.71),R(.2,3.47),R(-3.11,-1.43),.23,.253,.22);
-tumble.position.y=9;
+// Fixed-step granular slide. Each slab uses a bounding sphere for contact.
+falling.visible=false;
+const roof12=group(gallery),chunks12=[],cloud12=[],braces12=[];
+for(let i of [-1,1]){
+ const pivot=group(roof12,2.35*i,3.16,-3);
+ plank10(pivot,wood,-1.19*i,0,0,2.4,.305,.39);
+ braces12.push(pivot)
+}
+for(let j=0;j<4;j++)for(let i=0;i<6;i++){
+ const r=R(.405,.49),x=(i-2.5)*.92+R(-.08,.08),z=-2.72+(j%2-.5)*.85;
+ const o=boulder(roof12,x,3.81+Math.floor(j/2)*1.01,z,r*1.33,r*1.16,r*1.22);
+ chunks12.push({o,r,release:.054*abs(x)+j*.074,v:V(R(-.68,.68),-.22,R(-.39,.48)),spin:R(-1.68,1.68)})
+}
+for(let i=0;i<41;i++){
+ const r=R(.05,.176),o=boulder(roof12,R(-2.3,2.3),R(3.32,3.64),R(-3.14,-2.14),r,r*.82,r*1.43);
+ chunks12.push({o,r,release:R(-.09,.23),v:V(R(-2,2),R(-2,0),R(-1,2)),spin:R(-5,5)})
+}
+const haze12=painted(g=>{
+ let gr=g.createRadialGradient(64,64,0,64,64,64);
+ gr.addColorStop(0,'#fff8e6ed');gr.addColorStop(.43,'#ffe7cc88');gr.addColorStop(1,'#ffe7cc00');
+ g.fillStyle=gr;g.fillRect(0,0,128,128)
+},128,128).map;
+for(let j=0;j<36;j++){
+ const sp=new T.Sprite(new T.SpriteMaterial({map:haze12,color:0xb39070,depthWrite:false,transparent:true,rotation:R(0,PI)}));
+ roof12.add(sp);cloud12.push({sp,x:R(-2.3,2.3),speed:R(.28,1.18),delay:j<7?R(-.38,.07):R(.66,1.24),top:j<7})
+}
+let sim12=-.4;
+function slide12(t){
+ const a=t-146.38,dt=1/60;
+ while(sim12<min(4,a)){
+ sim12+=dt;
+ for(let c of chunks12){
+ if(sim12<c.release)continue;
+ c.v.y-=9.81*dt;c.o.position.addScaledVector(c.v,dt);
+ c.o.rotation.z+=dt*c.spin;c.o.rotation.x+=dt*c.v.z
+ }
+ for(let pass=0;pass<3;pass++)for(let i=0;i<chunks12.length;i++){
+ const c=chunks12[i],p=c.o.position;
+ if(sim12<c.release)continue;
+ for(let j=0;j<i;j++){
+ const b=chunks12[j],q=b.o.position,d=p.distanceToSquared(q),sum=b.r+c.r;
+ if(d>=sum*sum||d<1e-9||sim12<b.release)continue;
+ const n=p.clone().sub(q).normalize(),f=b.r**3/(b.r**3+c.r**3),push=sum-Math.sqrt(d);
+ p.addScaledVector(n,push*f);q.addScaledVector(n,-push*(1-f));
+ const impulse=max(0,1.16*(b.v.dot(n)-c.v.dot(n)));
+ c.v.addScaledVector(n,f*impulse);b.v.addScaledVector(n,-(1-f)*impulse);
+ c.spin*=.96;b.spin*=.96
+ }
+ if(p.y<c.r){p.y=c.r;c.v.y=abs(c.v.y)*.22;c.v.x*=.77;c.v.z*=.72;c.spin*=.63}
+ p.x=clamp(p.x,-2.84+c.r,2.84-c.r);
+ p.z=clamp(p.z,-3.72+c.r,-1.76+c.r*-.95)
+ }
+ }
+ braces12.forEach((o,i)=>o.rotation.z=(i?1:-1)*(.044*ease12((t-123)/4)+1.16*ease12((a+.24+i*.1)/.69)));
+ for(let {sp,x,speed,delay,top} of cloud12){
+ const u=a-delay;sp.visible=u>0&&u<7;if(!sp.visible)continue;
+ sp.position.set(x+.21*sin(u*speed+x),top?3.16-u*1.48:.18+u*speed,-2.2+min(.97,u*speed));
+ sp.scale.setScalar(.32+Math.sqrt(u)*1.75);sp.material.opacity=.45*ease12(u/.36)*(1-ease12(u/7))
+ }
+ if(a>-.5&&a<4){
+ const hit=.087*Math.exp(-abs(a-.79)*2)+.024*Math.exp(-abs(a)*2);
+ cam.position.x+=sin(a*63)*hit;cam.position.y+=cos(a*45)*hit
+ }
+}
+
 const feet=new T.Group();scene.add(feet);
 for(let i of [-1,1]){egg(feet,jean10,.144*i,-.422,-.388,.092,.115,.343);egg(feet,coal,.144*i,-.391,-.706,.108,.093,.148)}
 feet.visible=false;
@@ -437,6 +566,7 @@ function spawn10(n,restore=false){
  village.visible=yard.visible=rangeObj.visible=floor.visible=peb.visible=mom.visible=grand.visible=!outside;
  grass.visible=!outside&&level>0;highway.visible=path10.visible=outside;
  gallery.visible=me.visible=false;sky.visible=bro.visible=true;sun.intensity=3.58;ambient9.intensity=1.38;scene.fog.color.copy(storyFog);scene.fog.density=outside?.022:.011;
+ if(!outside&&bikeA.root.visible){bikeA.mount(false);bikeY.mount(false);pedalling=false}
  if(outside){
  me.visible=true;initRide(n,restore);
  }else{
@@ -713,9 +843,9 @@ function script10(){return [
  [168,'Alperen','Sesimi duyuyor musun?'],
  [174,'','']
 ]}
-let script=[],lastShot=-1,fallSound=false;
+let startCam12,startRot12;let script=[],lastShot=-1,fallSound=false;
 function movieStart(){
- bikeA.mount(false);bikeY.mount(false);pedalling=false;
+ bikesView(0);startCam12=cam.position.clone();startRot12=cam.quaternion.clone();pedalling=false;
  state('film');shot=elapsed=0;lastShot=-1;script=script10();me.visible=true;fallSound=false;
  $('place').textContent='AKÇEÖREN  ·  17 AĞUSTOS 1989';$('place').style.opacity=1;$('skip').textContent='Atla ›';
  $('skip').onclick=finish10;save();fade10()
@@ -737,22 +867,24 @@ function movie10(dt){
  ambient9.intensity=tunnel?.51:1.38;sun.intensity=tunnel?0:3.58;scene.fog.density=tunnel?.076:.024;
  if(tunnel)scene.fog.color.set(0x181515);
  if(!tunnel){
- const x=track(735),a=clamp((t-23)/8,0,1);
- bro.position.set(x+.52,0,-734.62-2.24*a);me.position.set(x-.52,0,-733.32-2.53*a);
- bro.rotation.y=t<7||t>24?PI:-.68;me.rotation.y=2.58+.48*a;
- animatePerson(bro,a>0?.72:0);animatePerson(me,a>0?.83:0);
- if(t<12){cam.position.set(x-2.42+u*.46,1.32+.31*u,-728.49-t*.23);cam.lookAt(x,1.04,-735.28)}
- else if(t<19){cam.position.set(x+1.2,1.11,-735.71);cam.lookAt(x-.52,1,-733.32)}
- else if(t<25){cam.position.set(x-.24,1.31,-733.91-.21*u);cam.lookAt(x+.52,.862,-734.62)}
- else{cam.position.set(x-1.97,1.51,-732.0-.86*u);cam.lookAt(x,1.04,-736.0)}
+ const x=track(735);
+ bikeA.off(t);bikeY.off(t-.18);
+ if(t<12){
+ const f=ease12(t/3.7);
+ cam.position.copy(startCam12).lerp(V(x-2.48+.08*t,1.32+t*.036,-729.25-t*.13),f);
+ cam.lookAt(x,.94,-734.69);cam.quaternion.slerp(startRot12,1-f)
+ }else if(t<19){cam.position.set(x+.97,1.14,-735.13);cam.lookAt(me.position.x,1,me.position.z)}
+ else if(t<23){cam.position.set(x-.16,1.16,-734.02);cam.lookAt(x+.53,.862,-735.44)}
+ else{cam.position.set(x-1.97,1.51,-731.61-.86*u);cam.lookAt(x,1.04,-736.0)}
  }else{
  let s=clamp((t-31)/24,0,1),r=clamp((t-70)/11,0,1),danger=clamp((t-138)/9,0,1);
  bro.position.set(.56-.28*r,0,7.42-s*5.94-r*6.67+danger*1.3);
  me.position.set(-.56,0,8.9-s*5.98-r*2.62-danger*1.22);
- bro.rotation.y=t<53||t>=70&&t<81?PI:.06;me.rotation.y=PI-.17;
- animatePerson(bro,s<1?.59:r>0&&r<1?1:danger>0?.53:0);animatePerson(me,s<1?.6:r>0&&r<1?.61:0);
+ bro.rotation.y=PI+(.06-PI)*(ease12((t-55)/.86)-ease12((t-69)/.95)+ease12((t-81)/.86))+.042*(ease12(t-69)-ease12(t-81));
+ me.rotation.y=PI-.17;
+ animatePerson(bro,s<1?.59:r>0&&r<1?1:danger>0&&danger<1?.53:0);animatePerson(me,s<1?.6:r>0&&r<1?.61:danger>0&&danger<1?.52:0);
  let z=bro.position.z,m=me.position.z;
- flood10.position.set(.13,2.1,z+.64);flood10.intensity=t<145?16:5;
+ flood10.position.set(.13,2.1,z+.64);flood10.intensity=16-10*ease12((t-147.32)/1.9);
  marbleDrop(t,z);
  if(t<38){cam.position.set(1.49,.57,9.92);cam.lookAt(.19,.72,z)}
  else if(t<45){cam.position.set(-1.52,.32,z-2);cam.lookAt(.33,.62,z)}
@@ -770,12 +902,16 @@ function movie10(dt){
  me.visible=false;let f=clamp((t-148)/4,0,1);
  cam.position.set(-.44,1.23-f*f*1.04,m-.32);cam.lookAt(.24,.84-f*.45,z);cam.rotateZ(-1.32*f*f);
  bro.userData.arms[0].rotation.x=-1.63;
- if(!fallSound){fallSound=true;fx(163,10,.9,true);for(let i=0;i<16;i++)fx(R(100,400),R(.34,2),.34,true,R(1,10))}
+ if(!fallSound){fallSound=true;fx(163,10,.9,true);fx(485,.37,.31,true,6.02);fx(94,2.18,.8,true,6.45);fx(62,2.7,.9,true,7.12);for(let i=0;i<10;i++)fx(R(130,490),R(.24,.84),.18,true,R(6.9,8.45))}
  }
- tumble.position.y=t<123?8:7-8*((t-123)*.44%1)**2;
- tumble.scale.setScalar(t<140?.18:.85);falling.position.y=max(0,8-6*max(0,t-146.48)**2);
- if(t>140&&t<154){cam.position.x+=sin(t*80)*.065;cam.position.y+=.047*cos(t*60)}
- $('fade').style.opacity=clamp((t-155)/10,0,1)
+ if(t>=145.84){
+ const drop=ease12((t-147.29)/1.28);
+ cam.position.set(-1.48+.21*drop,1.14-.91*drop,1.34-.24*drop);
+ cam.lookAt(.12,1.54-.88*drop,-2.84);
+ cam.rotateZ(-.63*drop);
+ }
+ slide12(t);
+  $('fade').style.opacity=clamp((t-155)/10,0,1)
  }
 }
 let last=performance.now();

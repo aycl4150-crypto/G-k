@@ -721,7 +721,7 @@ scene.add(friend9);friend9.visible=false;
  }}
  for(let z of [7,2,-3,-7]){
  for(let j of [-1,1])gallery.add(box(plank,j*2.35,1.65,z,.246,3.54,.31));
- gallery.add(box(plank,0,3.16,z,5.34,.32,.38))
+ if(z!==-3||!$('speed11'))gallery.add(box(plank,0,3.16,z,5.34,.32,.38))
  }
  for(let i of [-1,1])gallery.add(box(iron,i*.72,.007,0,.079,.077,21));
  for(let i=-10;i<11;i++)gallery.add(box(wood,0,-.04,i,1.93,.079,.21));
