@@ -25,33 +25,11 @@ $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exi
 document.onfullscreenchange=()=>{$('full').textContent=document.fullscreenElement?'Tam ekrandan çık':'Tam ekran'};
 $('reset').onclick=()=>{try{localStorage.removeItem(saveKey);localStorage.removeItem(memoryKey)}catch{}location.reload()};
 $('start').onclick=begin;$('pause').onclick=pause;
-// The print is developed from the actual chest with the latch in its open position.
 function inspectingState(){return window.readyToInspect&&inspecting}
-window.readyToInspect=true;let inspecting=false,pressed=false,grab=null,slide=0,seenPhoto=false;
-function printPhoto(){
- const lens=new T.PerspectiveCamera(39,1.55,.05,8);
- lens.position.set(2.24,.94,-6.48);lens.lookAt(1.97,.605,-7.53);
- let saveX=bolt.position.x;
- bolt.position.x=-.136;buttonPin.position.z=-.026;
- const dim=new T.Vector2();renderer.getSize(dim);
- const oldAspect=lens.aspect;lens.aspect=dim.x/dim.y;
- lens.fov=2*Math.atan(Math.tan(39*PI/360)*max(1,oldAspect/lens.aspect))*180/PI;lens.updateProjectionMatrix();
- GocukCast.render(lens);
- const photo=$('print'),g=photo.getContext('2d'),w=canvas.width,h=canvas.height,s=min(w/1.55,h);
- g.drawImage(canvas,(w-s*1.55)/2,(h-s)/2,s*1.55,s,0,0,930,600);
- let pixels=g.getImageData(0,0,930,600),data=pixels.data;
- for(let i=0;i<data.length;i+=4){let q=(data[i]*.32+data[i+1]*.59+data[i+2]*.09)*1.08+Math.random()*19;data[i]=q+22;data[i+1]=q+12;data[i+2]=q*.89}
- g.putImageData(pixels,0,0);bolt.position.x=saveX;buttonPin.position.z=0;
- GocukCast.render(cam);
- const tex=new T.CanvasTexture(photo);tex.colorSpace=T.SRGBColorSpace;
- surface(mat(0xffffff,tex),-.36,1.043,-7.94,.28,.18,-.16);
-}
-function photoView(){
- release();seenPhoto=true;$('printView').hidden=false;
-}
+window.readyToInspect=true;let inspecting=false,pressed=false,grab=null,slide=0;
 function inspect(){
  release();inspecting=true;$('inspect').hidden=false;pressed=false;
- $('caption').textContent=seenPhoto?'Fotoğrafta sürgü soldaydı.':'Tamer’in sandığı';
+ $('caption').textContent='Tamer’in sandığı';
  cam.position.set(2,.76,-7.47+max(.57,.68/cam.aspect));cam.lookAt(1.99,.592,-7.49);
  torch.intensity=0;drawLatch()
 }
@@ -60,12 +38,12 @@ function drawLatch(){
  GocukCast.render(cam)
 }
 function leave(){
- if(!inspecting&&$('printView').hidden)return;
+ if(!inspecting)return;
  inspecting=false;grab=null;pressed=false;if(!unlocked)slide=0;
- $('printView').hidden=$('inspect').hidden=true;
+ $('inspect').hidden=true;
  drawLatch();begin()
 }
-$('backWorld').onclick=$('backPrint').onclick=leave;
+$('backWorld').onclick=leave;
 const focusArea=$('inspect');
 function projected(o){
  const pt=o.getWorldPosition(V()).project(cam);
@@ -349,13 +327,13 @@ function scan(){
  }
  if(!opened)item(2,-2.8,1.95,hasKey?'Kapıyı aç':'Kapıyı dene',()=>{if(hasKey)opened=true;else toast(mailRead?'Annem anahtarın yerini mektuba yazmıştı.':'Kilitli. Annem posta kutusuna bir şey bırakacaktı.')})
  }else{
- item(-.36,-7.78,1.65,'Fotoğrafı incele',photoView);
+ 
  if(!unlocked||lidAngle>1.2)item(2,-7.52,1.95,!unlocked?'Sandığa yaklaş':done?'Mektubu tekrar oku':'Zarfı al',!unlocked?inspect:()=>openMail(1));
  }
  }
  near=items.sort((a,b)=>a.d-b.d)[0];$('use').hidden=!near;if(near)$('use').textContent=(mobile?'':'E  ·  ')+near.label;
  let tag=document.querySelector('#task small'),name=zone===1?'ESKİ KANTAR':zone===2?'BATI GALERİSİ':valley?'KURU DERE':'İLK İZ';if(tag.textContent!==name)tag.textContent=name;
- let g=done?(chapter===3?'Arabaya dön, kantara git.':chapter===4?'Arabaya dön, fotoğrafı Çınar’a göster.':chapter===2?'Örülü kemerdeki izi fotoğrafla.':valley?'Salih’le konuş.':'Çınar dışarıda bekliyor. Arabaya bin.'):unlocked?'Sandıkta bir zarf var.':opened?'Tamer’in araştırmasını çöz.':hasKey?'Dedenin evine gir.':mailRead?'Annenin tarif ettiği yeri bul.':'Dedenin evine gir.';
+ let g=done?(chapter===3?'Arabaya dön, kantara git.':chapter===4?'Arabaya dön, fotoğrafı Çınar’a göster.':chapter===2?'Örülü kemerdeki izi fotoğrafla.':valley?'Salih’le konuş.':'Çınar dışarıda bekliyor. Arabaya bin.'):unlocked?'Sandıkta bir zarf var.':opened?'Dedenin sandığını aç.':hasKey?'Dedenin evine gir.':mailRead?'Annenin tarif ettiği yeri bul.':'Dedenin evine gir.';
  if(zone)g=({6:'Sol raftaki kamyon fişlerini araştır.',7:'Sağdaki sevk defterini incele.',8:'Çınar’la konuş.',9:'Batı tabelalı kirişi incele.',10:'Rayların sonundaki kutuyu bul.'})[chapter];
  if($('goal').textContent!==g)$('goal').textContent=g
 }
@@ -414,7 +392,7 @@ function move(dt){
 let then=performance.now();
 function render(now){
  if(film){movie(min(.45,(now-then)*.001));then=now;requestAnimationFrame(render);return}
- if(dialogue||inspecting){if(dialogue&&!inspecting&&(family.visible||GocukCast.mother.visible||GocukCast.memory.visible||friend9.visible||sedan.visible)&&!document.hidden)GocukCast.render(cam);then=now;requestAnimationFrame(render);return}
+ if(dialogue||inspecting){if(dialogue&&!inspecting&&(valley||family.visible||GocukCast.mother.visible||GocukCast.memory.visible||friend9.visible||sedan.visible)&&!document.hidden)GocukCast.render(cam);then=now;requestAnimationFrame(render);return}
  if(started&&!playing&&!renderer.shadowMap.needsUpdate){then=now;requestAnimationFrame(render);return}
  let dt=min(.09,(now-then)*.001);then=now;if(playing||!started)time+=dt;
  if(playing){
@@ -676,4 +654,4 @@ $('replay').onclick=()=>location.reload();
 $('newRun').onclick=()=>$('reset').click();
 
 loads.push(GocukCast.adult());
-Promise.all(loads).then(()=>{printPhoto();resumeStory();render(performance.now());$('start').innerHTML=(chapter?'Devam et':'Oyuna başla')+' <b>→</b>';$('start').disabled=false;});
+Promise.all(loads).then(()=>{resumeStory();render(performance.now());$('start').innerHTML=(chapter?'Devam et':'Oyuna başla')+' <b>→</b>';$('start').disabled=false;});

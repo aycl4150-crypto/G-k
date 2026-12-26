@@ -32,7 +32,7 @@ const GocukCast=(()=>{
   obj.name=id;obj.traverse(o=>{if(o.isBone)bones[o.name]=o});
   const b=bones,anim=new T.AnimationMixer(obj),idle=anim.clipAction(data.animations.find(a=>a.name==='Idle'));
   const a={p,obj,b,anim,kind,height};
-  if(kind==='kid'){
+  Motion20.setup(a,id);if(kind==='kid'){
    p.userData.body.visible=false;p.userData.cast=true;kids.push(a)
   }else{
    for(const child of p.children)child.visible=false;
@@ -86,14 +86,17 @@ const GocukCast=(()=>{
    }
   }
  }
- function pose(){for(const a of kids)child(a)}
+ function pose(t=time){for(const a of kids){child(a);Motion20.walk(a,t,reach);if(a.p.visible)Motion20.express(a,t)}}
  function adultPose(lens){
   const t=performance.now()*.001;
+  Motion20.speech(t);
+  salihLip.scale.y=.004+.016*Motion20.salih;
+  salihHead.rotation.set(.035*sin(t*2.5)+.076*Motion20.salih,.096*sin(t*1.72),.024*cos(t*1.74));
   for(const {p,obj,b,anim,kind} of grown){
    if(!p.visible||!p.parent.visible)continue;
    obj.visible=kind!=='seat'||lens.position.distanceTo(p.getWorldPosition(V()))>.69;
    if(!obj.visible)continue;
-   anim.setTime(t+p.position.x);
+   anim.setTime(t+p.position.x);Motion20.express(grown.find(a=>a.obj===obj),t);
    if(kind==='memory'){b.Head.rotation.x=.13;b.Head.rotation.y=p.position.x<-3?.38:-.27}
    if(kind==='door'){b.Head.rotation.y=.19;b.RightLowerArm.rotation.x=-.59;b.RightUpperArm.rotation.x=-.19}
    if(kind==='driver'||kind==='seat'){

@@ -93,9 +93,9 @@ for(let i=0;i<12;i++){
 const chest10=group(yard,-7.34,0,-1.84);
 function plank10(root,m,...a){return put(root,box(m,...a))}
 plank10(chest10,wood,0,.396,0,1.59,.714,.84);
-plank10(chest10,wood,0,.823,0,1.66,.136,.91);
-for(let i of [-1,1])plank10(chest10,brass,i*.569,.473,0,.069,.859,.943);
-plank10(chest10,iron,0,.661,.441,.227,.262,.047);
+const lid20=group(chest10,0,.754,-.45);plank10(lid20,wood,0,.069,.45,1.66,.136,.91);plank10(chest10,dark,0,.75,0,1.52,.02,.82);
+for(let i of [-1,1]){plank10(chest10,brass,i*.569,.397,0,.069,.71,.86);plank10(lid20,brass,i*.569,.072,.45,.069,.149,.943)}
+
 const hammer10=group(grand.userData.arms[1],0,-.526,0);
 plank10(hammer10,wood,0,0,.115,.041,.045,.431);
 plank10(hammer10,iron,0,0,.319,.084,.132,.085);
@@ -959,6 +959,92 @@ function pose14(){
  }
  }
 }
+// One mechanism, two eras. Copy the actual lock before the scene is batched.
+const clasp20=group(chest10,-2,.029,7.976);
+for(const piece of latchParts20)clasp20.add(piece.clone());
+for(const piece of lid.children.slice(-2)){
+ const o=piece.clone();o.position.y-=.005;o.position.z+=.036;lid20.add(o)
+}
+const button20=buttonPin.clone(),slide20=bolt.clone();
+clasp20.add(button20,slide20);
+const flower20=button20.children[0],handle20=slide20.children[2];
+const guide20=new T.Mesh(new T.TorusGeometry(.068,.0023,6,48),new T.MeshBasicMaterial({color:0xffdf8c,transparent:true,depthTest:false}));
+guide20.visible=false;guide20.renderOrder=20;chest10.add(guide20);
+let lesson20=null;
+const lips20=egg(grand.userData.head,mat(0x421b13),0,.046,.144,.041,.005,.009);
+function teach20(){
+ lesson20={stage:'show',age:0,drag:null};
+ $('lines').style.touchAction='none';
+ line10('Tamer','Pimi yerine taktım. Bak, sağdaki çiçeğe basınca içerideki yay geri çekiliyor.',[]);
+}
+function closeLesson20(){
+ lesson20=null;guide20.visible=false;hammer10.visible=true;
+ $('lines').style.touchAction='';button20.position.z=slide20.position.x=0;
+ lid20.rotation.x=0;
+ lines10([['Tamer','İşte böyle. Sıkışırsa zorlama. Önce çiçek, sonra sürgü.'],['Yücel','Hadi abi, sen salıncağa bin de iteyim seni.']],()=>advance(7))
+}
+function turn20(stage,words){
+ Object.assign(lesson20,{stage,age:0,drag:null});
+ $('words').textContent=words;$('answers').replaceChildren()
+}
+function press20(){
+ if(lesson20.stage!=='press')return;
+ button20.position.z=-.025;fx(866,.08,.05);fx(262,.1,.03,false,.035);
+ turn20('pull','Çıtı duydun mu? Şimdi yuvarlak kulpu sola sürükle.')
+}
+function pull20(amount){
+ slide20.position.x=-clamp(amount,0,.136);
+ if(amount<.122)return;
+ slide20.position.x=-.136;fx(216,.14,.07);fx(107,.18,.05,false,.065);
+ turn20('open','Açıldı! Şimdi kapağı yavaşça kaldır bakalım.')
+}
+function lessonTick20(dt){
+ const g=lesson20,t=g.age+=dt;
+ hammer10.visible=false;grand.userData.arms[1].rotation.x=-.48;
+ const ease=(start,span)=>ease12((t-start)/span);
+ let intro=g.stage==='show'?ease(.6,1.32):1;
+ const center=chest10.position;
+ cam.position.set(center.x+(.46-.46*intro),1.62-.94*intro,center.z+2.18+intro*(max(.47,.72/cam.aspect)-1.60));
+ cam.lookAt(center.x,1.03-.534*intro,center.z-.23+.73*intro);
+ if(g.stage==='show'){
+  button20.position.z=-.025*ease(2.36,.36);
+  if(t>=2.36&&!g.click){fx(856,.09,.04);g.click=true}
+  if(t>=4.4)turn20('showPull','Çiçek içeride kalınca kulpu sola çekiyorum. Şu dil kapaktan kurtuluyor.')
+ }else if(g.stage==='showPull'){
+  slide20.position.x=-.136*ease(1.05,1.19);lid20.rotation.x=-.13*ease(2.4,.48);
+  if(t>=2.1&&!g.clack){fx(219,.18,.067);g.clack=true}
+  if(t>=4.6)turn20('reset','Tekrar kilitledim. Bu sefer sen aç.')
+ }else if(g.stage==='reset'){
+  lid20.rotation.x=-.13*(1-ease(0,.38));slide20.position.x=-.136*(1-ease(.38,.48));button20.position.z=-.025*(1-ease(.86,.18));
+  if(t>1.45)turn20('press','Önce sağdaki çiçeğin ortasına bas.')
+ }else if(g.stage==='open'){
+  lid20.rotation.x=-.46*ease(.2,1.15);
+  if(t>2.6){closeLesson20();return}
+ }
+ const flower=['show','press'].includes(g.stage);
+ guide20.visible=intro===1&&!['reset','open'].includes(g.stage);
+ guide20.position.copy(chest10.worldToLocal((flower?flower20:handle20).getWorldPosition(V())));
+ guide20.material.opacity=.64+.28*sin(t*5);
+ guide20.scale.setScalar(1+.072*sin(t*5));
+}
+function hit20(o){let v=o.getWorldPosition(V()).project(cam);return [(v.x+1)*innerWidth/2,(1-v.y)*innerHeight/2]}
+$('lines').addEventListener('pointerdown',e=>{
+ const g=lesson20;if(!g||!['press','pull'].includes(g.stage))return;
+ const dist=o=>{const [x,y]=hit20(o);return Math.hypot(x-e.clientX,y-e.clientY)};
+ let span=abs(hit20(flower20)[0]-hit20(handle20)[0]),limit=max(26,span*.24);
+ if(g.stage==='press'){
+  if(dist(flower20)<limit)press20();
+  else $('words').textContent='Bak, sağda yaprakları olan küçük düğme. Tam ortasına bas.'
+ }else if(dist(handle20)<limit){
+  g.drag={x:e.clientX,id:e.pointerId,start:-slide20.position.x,span:max(32,span*.39)};
+  $('lines').setPointerCapture(e.pointerId)
+ }
+});
+$('lines').addEventListener('pointermove',e=>{
+ const d=lesson20?.drag;if(d&&d.id===e.pointerId)pull20(d.start+.136*(d.x-e.clientX)/d.span)
+});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])$('lines').addEventListener(ev,()=>{if(lesson20)lesson20.drag=null});
+
 function chestHelp(){
  line10('Tamer','Sürgü gene tutukluk yapıyor. Sence neresi takılıyor?',[
  ['Kapağı tutayım.',()=>{choice.lid=true;lines10([['Tamer','Aferin. Şimdi ağırlık kalktı. Çiçekli parça yerine oturmuyor.'],['Tamer','Pirinç pim kasaların oraya yuvarlandı. Bulabilir misin?']],()=>advance(9))}],
@@ -1218,7 +1304,7 @@ function act10(){
  case 7:climb10();break;
  case 8:chestHelp();break;
  case 9:fx(995,.18,.039);advance(10,'Pirinç pimi aldın.');break;
- case 10:lines10([['Tamer',choice.lid?'Şimdi kapağı bırakabilirsin.':'Şu pimi çiçekli parçanın arkasına oturtalım.'],['Tamer','Önce çiçeğe bastırıyorsun. Sonra sola çekiyorsun. Sakın unutma.'],['Yücel','Hadi abi, sen salıncağa bin de iteyim seni.']],()=>advance(7));break;
+ case 10:teach20();break;
  case 11:trailTalk();break;
  case 12:gate();break;
  default:trailEvent()
@@ -1292,6 +1378,11 @@ $('use').onclick=()=>{if(!signal&&performance.now()-($('use').ignore||-1000)>240
 $('jump').onpointerdown=e=>{if(outside){e.preventDefault();$('jump').setPointerCapture(e.pointerId);braking=true}else jump10()};
 $('jump').onlostpointercapture=$('jump').onpointercancel=$('jump').onpointerup=()=>braking=false;
 onkeydown=e=>{
+ if(lesson20&&mode==='talk'&&e.code!=='Escape'){
+ if(lesson20.stage==='press'&&['KeyE','Space','Enter'].includes(e.code))press20();
+ else if(lesson20.stage==='pull'&&['ArrowLeft','KeyA'].includes(e.code))pull20(.136);
+ return
+}
  if(e.repeat)return;
  if(e.code==='Escape'){if(mode==='menu'&&started)begin10();else pause10();return}
  if(mode==='talk'){let b=$('answers').children[e.code==='KeyE'?0:Number(e.key)-1];b?.click();return}
@@ -1315,7 +1406,7 @@ function worldTick(dt){
  mom.rotation.y=phase===12?(guarded()?-1.18:1.19):.66+sin(time*.6)*.65;
  mom.userData.arms[0].rotation.x=-1.58+sin(time*1.44)*.8;
  grand.userData.arms[1].rotation.x=-.71+.31*sin(time*5);
- grand.userData.head.rotation.x=.28;hammerStroke();
+ grand.userData.head.rotation.set(.28,0,0);hammerStroke();
  pin10.position.y=.122+.013*sin(time*4);
  {bro.userData.arms[0].rotation.z=-.13;bro.userData.arms[1].rotation.z=.13}
  }
@@ -1339,13 +1430,16 @@ function worldTick(dt){
  cam.rotation.set(pitch,yaw,.006*cos(step*.5)*walk,'YXZ')
  }
  if(phase===6)pose14();
+ Motion20.speech(time);
+ lips20.scale.y=.004+.015*Motion20.jaw;grand.userData.head.rotation.x+=.047*Motion20.jaw*sin(time*6);
+ if(lesson20){lessonTick20(dt);return}
  if(mode==='talk'){
  const actor=$('who').textContent==='Tamer'?grand:$('who').textContent==='Ahsen'?mom:bro;
  let pos=actor.position,dy=actor===bro?.942:1.51;
  let ax=actor===grand?.83:actor===mom?-.51:sin(actor.rotation.y),az=actor===grand?1.71:actor===mom?-.92:cos(actor.rotation.y);
  if(actor===mom){ax=-.46;az=-.87;mom.rotation.y=Math.atan2(ax,az);mom.userData.arms[0].rotation.x=-.28;dy=1.51}
  else if(phase===2||phase===4){ax=0;az=-.84;dy=.765}
- if(actor===grand){ax=1.21;az=1.59;dy=1.398}
+ if(actor===grand){ax=.84;az=1.13;dy=1.455;grand.userData.head.rotation.y=.39}
  if(actor===bro&&phase===6){ax=.47;az=game14.def&&game14.stage!=='place'?1:-1}
  cam.position.set(pos.x+ax*1.63,dy+.21,pos.z+az*1.63);cam.lookAt(pos.x,dy-.259,pos.z)
  }
@@ -1420,7 +1514,7 @@ function movie10(dt){
  else{cam.position.set(x-1.97,1.51,-731.61-.86*u);cam.lookAt(x,1.04,-736.0)}
  }else{
  if(bro.userData.contact||me.userData.contact){bikeA.mount(false);bikeY.mount(false)}
- let s=clamp((t-31)/24,0,1),r=clamp((t-70)/11,0,1),danger=clamp((t-138)/9,0,1);
+ let s=ease12((t-31)/24),r=ease12((t-70)/11),danger=clamp((t-138)/9,0,1);
  bro.position.set(.56-.28*r,0,7.42-s*5.94-r*6.67+danger*1.3);
  me.position.set(-.56,0,8.9-s*5.98-r*2.62-danger*1.22);
  bro.rotation.y=PI+(.06-PI)*(ease12((t-55)/.86)-ease12((t-69)/.95)+ease12((t-81)/.86))+.042*(ease12(t-69)-ease12(t-81));

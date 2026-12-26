@@ -188,7 +188,8 @@ let chestLetter;
 const bolt=new T.Group(),buttonPin=new T.Group();
 const antique=mat(0x805026),polished=mat(0xd6a458);
 polished.metalness=.24;polished.roughness=.43;
-function makeLatch(){
+const latchParts20=[];function makeLatch(){
+ const before=new Set(scene.children);
  scene.add(bolt,buttonPin);
  box(antique,1.897,.568,-7.533,.474,.212,.028);
  box(iron,1.91,.58,-7.509,.398,.071,.019);
@@ -206,6 +207,7 @@ function makeLatch(){
  buttonPin.add(post(polished,2.235,.583,-7.485,.051,.054).rotateX(PI/2));
  buttonPin.add(add(new T.TorusGeometry(.036,.0035,6,32),antique,2.235,.583,-7.456));
  for(let i=0;i<8;i++){let a=PI*i/4;buttonPin.add(add(blob,antique,2.235+.02*cos(a),.583+.02*sin(a),-7.454,.006,.013,.004).rotateZ(a-PI/2))}
+ for(const o of scene.children)if(!before.has(o)&&o!==bolt&&o!==buttonPin)latchParts20.push(o);
 }
 
 const hinge=new T.Group(),lid=new T.Group();scene.add(hinge,lid);hinge.position.set(1.19,0,-2.99);lid.position.set(2,.72,-8.39);
@@ -252,7 +254,7 @@ function structure(){
  for(let z of [-8.39,-7.6])box(wood,2,.44,z,1.65,.58,.1);
  lid.add(box(wood,0,.08,.4,1.75,.16,.94));
  for(let x of [-.59,.59]){lid.add(box(brass,x,.086,.4,.09,.19,.96));box(brass,2+x,.44,-7.53,.09,.57,.03)}
- makeLatch();box(cream,-.36,1.036,-7.94,.318,.009,.222).rotation.y=-.16;
+ makeLatch();
  fillChest();
  for(let x of [-.88,4.88]){box(dark,x,1.48,-3.19,1.46,1.74,.09);box(bulb,x,1.48,-3.245,1.27,1.58,.06);box(dark,x,1.48,-3.29,.065,1.61,.07);box(dark,x,1.48,-3.29,1.29,.065,.07)}
 }
@@ -463,6 +465,62 @@ for(let j=0;j<4;j++)for(let i=0;i<6-j;i++){
  post(aged,x,y,2.74,.13,.013).rotation.x=PI/2
 }
 block(8.66,3.16,1.87,.87);
+const dryIvy=mat(0x73633b),dryBloom=mat(0x6b4226);
+// Damage is confined to the 2006 house and its garden.
+if(!$('speed11')){
+ const chalk=painted((g,r)=>{
+  g.fillStyle='#56675b';g.fillRect(0,0,768,480);
+  for(let j=0;j<2900;j++){
+   const x=r()*768,y=r()*480;
+   g.fillStyle=j%2?'#281e1b21':'#baa78c30';g.fillRect(x,y,r()*4,7+r()*150);
+   if(j%7)continue;
+   let a=j%3?480-r()**3*112:r()**3*48;
+   for(let i=0;i<30;i++){g.fillStyle=i%2?'#806042ad':'#b09c7aa6';g.fillRect(x+r()*18,a+r()*23,1+r()*6,2+r()*13)}
+  }
+ });
+ for(const o of [...scene.children,...hinge.children]){
+  if(!o.isMesh)continue;
+  const {x,y,z}=o.position;
+  if(o.parent!==hinge&&(x< -3||x>7||z> -2.05||z< -9.5))continue;
+  if(o.material===teal&&(z> -3||o.parent===hinge))o.material=chalk;
+  if(o.parent===hinge&&o.material!==brass)o.material=chalk;
+  if(o.material===glaze||o.material===plaster||o.material===wood||o.material===stone||o.material===fired||o.material===cream){
+   const old=o.material;o.material=old.clone();o.material.color.multiplyScalar(old===glaze?.44:old===stone?.68:.56);o.material.emissive.multiplyScalar(.19)
+  }
+  if(z> -2.85&&z< -2.68&&abs(x+1.935)<.34&&y<2.55){
+   o.rotation.z-=.114;o.position.x+=.114*(y-1.6);o.position.y-=.094;
+   if(o.scale.x===.504&&y>1.3&&y<1.59)o.position.y-=.16
+  }
+  if(o.material===bloom||o.material===ivy){o.material=o.material===bloom?dryBloom:dryIvy;o.scale.multiplyScalar(.64)}
+ }
+ function patina20(x,y,z,w,h,base){
+  const m=painted((g,r)=>{
+   g.clearRect(0,0,768,480);
+   for(let i=0;i<160;i++){
+    const u=r()*768,v=base?480:0,sz=30+110*r();
+    g.save();g.translate(u,v);g.scale(.47,1.8);let gd=g.createRadialGradient(0,0,0,0,0,sz);gd.addColorStop(0,base?'#322f1d32':'#37241626');gd.addColorStop(1,'#50391c00');g.fillStyle=gd;g.fillRect(-sz,-sz,sz*2,sz*2);g.restore()
+   }
+   for(let i=0;i<7;i++){
+    let a=r()*768,b=i%2?0:480;
+    for(let j=0;j<22;j++){let dx=(r()-.54)*25,dy=(i%2?1:-1)*r()*15;
+     g.strokeStyle='#392a1ec2';g.lineWidth=2.8-j*.111;g.beginPath();g.moveTo(a,b);g.lineTo(a+dx,b+dy);g.stroke();a+=dx;b+=dy
+    }
+   }
+  });m.transparent=true;m.depthWrite=false;
+  const wall=add(new T.PlaneGeometry(w,h),m,x,y,z);wall.castShadow=false
+ }
+ for(const x of [-.7,4.7])patina20(x,1.46,-2.836,3.58,2.91,true);
+ patina20(2,4.49,-2.934,8.98,2.72,false);
+ for(let i=0;i<2;i++){
+  const slat=box(aged,4.88,4.39+i*.41,-2.672,1.56,.133,.048);slat.rotation.z=i?.19:-.27
+ }
+ for(let i=0;i<94;i++){
+  const x=i%2?4+2.3*sin(i*5):-.86+1.45*cos(i*3);
+  if(x>.91&&x<3.1)continue;
+  const leaf=add(blob,i%3?dryIvy:dryBloom,x,.025,-2.7+.7*(.5+.5*sin(i*21)),.07,.011,.037);leaf.rotation.y=i*3.81
+ }
+}
+
 function batch(parent){
 let batches=new Map();
 for(let o of [...parent.children]){
@@ -475,7 +533,7 @@ const village=new T.Group(),ravine=new T.Group(),villageBlocks=blocks.splice(0);
 for(let o of [...scene.children])if(![sky,rangeObj,floor,grass,sun,peb].includes(o)&&!o.isHemisphereLight)village.add(o);
 batch(village);scene.add(village);const existing=new Set(scene.children);
 // Kuru Dere, south of the courtyard
-const shepherd=new T.Group(),flock=[];
+const shepherd=new T.Group(),flock=[],salihHead=new T.Group();let salihLip;
 {
 const wool=mat(0xe4d8bb),coat=mat(0x645142),trousers=mat(0x343235),skin=mat(0xad7552),felt=mat(0x342d25);
 const sphere=new T.SphereGeometry(1,16,12);
@@ -497,6 +555,10 @@ for(let i of [-1,1]){
  part(coat,.21*i,1.01,.201,.081,.09,.189).rotation.y=-i*.48;
  part(skin,.113*i,1.018,.338,.077,.055,.061)
 }
+salihLip=part(mat(0x49211c),0,1.456,.157,.038,.006,.005);
+salihHead.position.y=1.4;
+for(const o of [...shepherd.children])if(o.position.y>1.4){o.position.y-=1.4;salihHead.add(o)}
+shepherd.add(salihHead);
 shepherd.add(beam(wood,V(.24,0,.42),V(.074,1.19,.34),.023));block(-3.45,20,.53,.53);
 for(let [x,z] of [[-5,22],[-4,23],[-5.68,24],[-4.8,25],[4.6,23],[5,24.1]]){
  let s=new T.Group(),head=new T.Group();scene.add(s);s.add(head);s.position.set(x,height(x,z),z);s.rotation.y=R(-3,3);head.position.set(0,.55,.36);flock.push(head);
