@@ -287,6 +287,7 @@ function initRide(n,restore){
  bikeA.mount(true);bikeY.mount(true);pedalling=true;
  }
  lockedStop=n===17;waiting=false;
+ if(n===16){rear15=0;for(const d of dogs15){d.distance=d.s;d.speed=0;d.lane=d.x;d.running=false}choice.sprint15=false;choice.safe16=false}
  if(n===16&&restore){lead=350.85;sprint15=0;next15=0}
  if(n===17){pack15.visible=false;if(audio10)audio10.wind.gain.value=.044}
  $('jump').innerHTML='FREN';$('jump').style.fontSize='12px';$('jump').setAttribute('aria-label','Fren');$('speed11').hidden=false;
@@ -300,10 +301,11 @@ function bikeStep(dt){
  const curve=(slopeAt(s+2)-slopeAt(s-2))*.25;
  const race=phase===16,slow=race&&choice.packBoth&&s<354.45;
  if(race){
- const speed=slow?1.95:brake?3.1:8.64+gas*3.75;
+ const alert=ease12((s-369)/11)*(1-ease12((s-632)/25));
+ const speed=brake?(s>=655?0:2.5):slow?1.95:5.1+gas*2.42+alert*(3.54+gas*1.33);
  pace11+=clamp(speed-pace11,-10*dt,6.25*dt)
  }else pace11=clamp(pace11+dt*(gas*(keys.ShiftLeft?4.6:3.65)-.45-.048*pace11*pace11-(brake?10:0)),0,8.3);
- if(!race&&brake&&pace11<.5)pace11=0;
+ if((!race||s>=655)&&brake&&pace11<.5)pace11=0;
  const end=max(0,goal-1.72-s);
  pace11=min(pace11,Math.sqrt(end*7.9),max(0,(gap-1.61)*(race?6.8:3)));
  if(signal||phase===17)pace11=0;
@@ -1072,7 +1074,7 @@ function rush15(){
  sprint15=0;amb15=null;next15=0;advance(16);
  cruise=choice.packBoth?1.4:6.8;pace11=choice.packBoth?1.38:.52;
  waiting=lockedStop=false;camPan=camTilt=0;
- toast(choice.packBoth?'Yücel  ·  Abi, ikimizin de peşindeler! Bas!':'Alperen  ·  Yücel! Hepsi benim peşimde!');
+ 
 }
 function decide15(both){
  choice.packBoth=both;
@@ -1102,18 +1104,19 @@ const dust15=Array.from({length:22},()=>{
 });
 function view15(dt){
  const s=-user.z,chase=phase===16,nearBridge=phase===14&&s>312;
- pack15.visible=nearBridge||chase&&s<733.25;
+ pack15.visible=nearBridge||chase&&s<670;
+ if(chase&&audio10)audio10.wind.gain.value=.044+.087*pace11/11*(1-ease12((s-632)/25));
  if(!pack15.visible)return;
- const both=choice.packBoth,run=chase?ease12((s-350)/9):0,away=chase?ease12((s-719)/14):0;
+ const both=choice.packBoth,run=chase?ease12((s-366)/14):0,away=chase?ease12((s-629)/26):0;
  if(chase){
  sprint15+=dt;
- if(s>354&&time>next15&&s<729){woof15(R(.84,2.55),.69-.39*away);next15=time+R(2,4.21)}
- audio10&&(audio10.wind.gain.value=.045+.087*pace11/11);
- const back=3.14+run*4.6-away*4.7,ang=Math.atan(slopeAt(s))+camPan*.44+.11*cos(time*.89);
- cam.position.set(track(s)+lane11*.38-sin(ang)*back,1.88+run*.93-away*.94+.021*sin(time*24)*run+roadHeight(s),-s+back*cos(ang));
+ if(s>370&&time>next15&&s<624){woof15(R(.84,2.55),.69-.39*away);next15=time+R(2,4.21)}
+ 
+ const back=3.14+run*8.8-away*8.8,ang=Math.atan(slopeAt(s))+camPan*.24+.068*cos(time*.89);
+ cam.position.set(track(s)+lane11*.38-sin(ang)*back,1.88+run*2.06-away*2.06+.021*sin(time*24)*run+roadHeight(s),-s+back*cos(ang));
  cam.lookAt(track(s+2)+lane11*.31,.74+roadHeight(s),-s-2);
  cam.rotateZ(-lean*.25+.008*sin(time*11)*run);
- if(rear15>0&&s<724){
+ if(rear15>0&&s<649){
  rear15=max(0,rear15-dt);
  const ahead=both?lead+2.35:s+1.54;
  cam.position.set(track(ahead)+clamp(both?-1.34:lane11+.89,-1.42,1.36),both?1.66:1.27,-ahead);
@@ -1122,27 +1125,41 @@ function view15(dt){
  }
  for(const d of dogs15){
  const i=d.id,side=i%2?1:-1,other=both&&i>=2;
- const target=other?lead:s;
  let m=d.s,x=d.x,angle=-Math.atan(slopeAt(m)),velocity=0;
  if(chase){
- const split=ease12((lead-350.85)/4.38),turn=ease12((target-354-i*.28)/5);
- const gap=1.38+.48*i+.42*sin(time*2.6+i)+away*11+.91*clamp((pace11-8)/4,0,1);
- const pos=target-gap;
- m+=turn*(pos-m);
- x+=(side*(1.86+.14*(i>1))-x)*split;
- const finalX=clamp((other?.36:lane11*.7)+side*((other?1.06:.67)+.21*sin(time*3+i)+(!both&&i>1?.46:0))+.14*cos(time*2+i),-1.84,1.84);
- x+=turn*(finalX-x);
- angle=-Math.atan(slopeAt(m))+side*PI*turn+.04*sin(time*2+i);
- velocity=turn*(other?cruise:pace11)+3*sin(split*PI);
+ const split=ease12((lead-350.85)/4.38);
+ const start=370+i*1.38,turn=ease12((s-start+4)/4);
+ const shoulder=side*(1.88+.12*(i>1));
+ if(s<start){
+ d.lane=d.x+(shoulder-d.x)*split;
+ velocity=3*sin(split*PI)
+ }else{
+ // Each animal accelerates independently. The trailing bicycle limits all four.
+ const target=other?lead:s;
+ const gap=[4.65,5.9,6.45,7.48][i]+(other?4.24:0)+.79*sin(time*1.53+i*2.16)+.46*sin(time*.75+i);
+ const error=target-gap-d.distance;
+ const retire=ease12((s-627-i*1.66)/16);
+ const wish=clamp((other?cruise:pace11)+error*1.43,0,15.55-i*.19)*(1-retire);
+ d.speed=max(0,d.speed+clamp(wish-d.speed,-10*dt,(7.4+i*.46)*dt));
+ const previous=d.distance;
+ d.distance=min(d.distance+d.speed*dt,s-3.58-.37*i);
+ velocity=dt>0?(d.distance-previous)/dt:d.speed;
+ const line=other?.32+.19*sin(lead*.124):lane11*.61;
+ const goal=clamp(line+side*((other?1.14:.76)+.26*sin(time*2+i)+(!both&&i>1?.54:0))+.16*cos(time*1.65+i),-1.81,1.81);
+ d.lane+=((goal+(shoulder-goal)*retire)-d.lane)*(1-Math.exp(-dt*2.14));
  }
+ x=d.lane;m=d.distance;
+ angle=-Math.atan(slopeAt(m))+side*PI*(turn-away*.67)+.04*sin(time*2+i);
+ }
+ d.speedPose=velocity;
  d.root.position.set(track(m)+x,roadHeight(m)+.006,-m);d.root.rotation.y=angle;
- d.pose(dt,velocity,amb15||chase?1:0)
+ d.pose(dt,velocity,amb15||chase&&s>368&&s<643?1:0)
  }
  dust15.forEach((o,i)=>{
  o.visible=chase&&run>.08;
  if(!o.visible)return;
  const u=(time*1.68+i*.341)%1,d=dogs15[i%4],p=d.root.position;
- o.position.set(p.x+.29*sin(i*4),.09+u*.46,p.z+u*1.97);o.scale.setScalar(.24+u*.96);o.material.opacity=(1-u)*.24*run*min(pace11/5,1)
+ o.position.set(p.x+.29*sin(i*4),.09+u*.46,p.z+u*1.97);o.scale.setScalar(.24+u*.96);o.material.opacity=(1-u)*.24*run*min(d.speedPose/5,1)
  });
  if(!amb15)return;
  const t=amb15.t;
@@ -1215,16 +1232,18 @@ function scan10(){
  if(outside){
  let remain=Math.round(d);if(remain>5)g+='  ·  '+remain+' m';
  if(phase===14&&-user.z>=345.52){stopPack15();return}
- if(phase===16&&-user.z<720)g=(choice.packBoth?'Birlikte kaçın':'Mağaraya kaç')+'  ·  '+remain+' m';
+ if(phase===16&&-user.z<370)g='Köprüyü geç, yola devam et.';
+ if(phase===16&&-user.z>=370&&-user.z<650)g=(choice.packBoth?'Birlikte kaçın':'Mağaraya kaç')+'  ·  '+remain+' m';
  near=phase!==14&&lockedStop&&stop11()+user.z<3.38;
  if(near){pace11=0;g=phase===16?'Bisikletleri bırak, girişi incele.':'Yücel seni bekliyor.'}
  if(phase===16&&near)text='Girişi incele';
- if(phase===16&&-user.z>368&&-user.z<711){near=true;text=rear15>0?'Öne bak':'Arkaya bak'}
+ if(phase===16&&-user.z>370&&-user.z<649){near=true;text=rear15>0?'Öne bak':'Arkaya bak'}
  if(phase===13&&-user.z>57.5&&!choice.trail1){choice.trail1=true;toast('Yücel  ·  Tarladan geçmeyelim. Diken dolu!')}
  if(phase===14&&-user.z>255.0&&!choice.trail2){choice.trail2=true;toast('Yücel  ·  Su çekilince babamla o köprüyü yaptık.')}
  if(phase===14&&-user.z>292&&!choice.bell15){choice.bell15=true;toast('Yücel  ·  Kaybolursak işaretimiz bu. İki kısa, bir uzun!');for(let a of [0,.35,.71]){fx(1090,a>.6?1:.23,.068,false,a,1080);fx(2630,.32,.036,false,a,2620)}}
- if(phase===16&&-user.z>356&&!choice.sprint15){choice.sprint15=true;toast('Hızlanmak için '+(mobile?'joystiği ileri it!':'W tuşunu basılı tut!'))}
- if(phase===16&&-user.z>627.5&&!choice.trail4){choice.trail4=true;toast('Yücel  ·  Orada! Şu iri kayanın altında.')}
+ if(phase===16&&-user.z>=370&&!choice.sprint15){choice.sprint15=true;toast(choice.packBoth?'Yücel  ·  Abi, ikimizin de peşindeler! Bas!':'Alperen  ·  Yücel! Hepsi benim peşimde!')}
+ if(phase===16&&-user.z>=650&&!choice.safe16){choice.safe16=true;toast('Yücel  ·  Durmuşlar abi… Artık gelmiyorlar.')}
+ if(phase===16&&-user.z>697.5&&!choice.trail4){choice.trail4=true;toast('Yücel  ·  Orada! Şu iri kayanın altında.')}
  }
  if(phase===2||phase===4)near=d<1.41&&(phase===2?user.x<-9.97:user.x>10.99);
  if(ride){near=true;text='Hız al';g='Geriye gelirken hız al.  '+pushes+' / 4'}
