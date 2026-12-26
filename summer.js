@@ -83,11 +83,12 @@ function person(shirt,size,elder=false,scarf=false){
 }
 const jean10=mat(0x39475a),bro=person(cherry,.626),me=person(ocean,.76),mom=person(aged,.968,false,true),grand=person(patina,1,true);
 me.visible=false;mom.position.set(8,0,-.81);grand.position.set(-7.33,0,-2.96);
-const ball=group(scene);
-egg(ball,linen,0,0,0,.142,.142,.142);
+const ballRadius24=.095,ball=group(scene);
+egg(ball,linen,0,0,0,ballRadius24,ballRadius24,ballRadius24);
 for(let i=0;i<12;i++){
  const a=i*2.4,y=1-2*(i+.5)/12,r=Math.sqrt(1-y*y);
- const patch=put(ball,add(new T.CircleGeometry(.049,5),cherry,.143*r*cos(a),.143*y,.143*r*sin(a)));
+ const patch=put(ball,add(new T.RingGeometry(0,.0315,40,6),cherry,.0952*r*cos(a),.0952*y,.0952*r*sin(a)));
+ const pts=patch.geometry.attributes.position;for(let j=0;j<pts.count;j++){const f=Math.cos(PI/5)/Math.cos(((j%41)%8-4)*PI/20),x=f*pts.getX(j),y=f*pts.getY(j);pts.setXYZ(j,x,y,Math.sqrt(.09535**2-x*x-y*y)-.0952)}
  patch.quaternion.setFromUnitVectors(V(0,0,1),patch.position.clone().normalize())
 }
 const chest10=group(yard,-7.34,0,-1.84);
@@ -919,7 +920,7 @@ function walkScene22(kind){
 }
 function tickTravel22(c,dt){
  c.t+=dt;step22(dt);
- if(c.ball){const f=ease12((c.t-.12)/2.96);ball.position.copy(c.ball).lerp(spot14,1-(1-f)**2);ball.rotation.z=(c.ball.x-ball.position.x)/.142}animatePerson(mom,0);animatePerson(grand,0);hammerStroke();
+ if(c.ball){const f=ease12((c.t-.12)/2.96);ball.position.copy(c.ball).lerp(spot14,1-(1-f)**2);ball.rotation.z=(c.ball.x-ball.position.x)/ballRadius24}animatePerson(mom,0);animatePerson(grand,0);hammerStroke();
  const mid=me.position.clone().lerp(bro.position,.5),dist=me.position.distanceTo(bro.position);
  const wide=max(1,1.44/cam.aspect);
  if(c.kind==='swing'){
@@ -964,7 +965,7 @@ function spawn10(n,restore=false){
  if(restore){user.set(1.25,0,2.62);face(...target10())}
  }
  if(n===6)start14();
- else ball.position.set(7.29,.142,2.74);
+ else ball.position.set(7.29,ballRadius24,2.74);
  ball.visible=n<=6;pin10.visible=n===9;renderer.shadowMap.needsUpdate=true;
  if(n===12&&restore){user.set(-3.78,0,2.52);face(0,4)}
  if(old!==outside)fade10();save()
@@ -1137,7 +1138,7 @@ function leave22(){
  lines10([['Yücel','Az daha göğe değiyordun! Bir daha, abi!'],['Yücel','Abi! Gelsene, sana bir şey söyleyeceğim.']],()=>advance(11,'Çınar ağacına dön.'))
 }
 // The gate is 4.36 m wide between its stone faces. +Z points out of the yard.
-const spot14=V(0,.142,-.46),shade14=egg(scene,new T.MeshBasicMaterial({color:0x301902,transparent:true,opacity:.45,depthWrite:false}),0,.012,0,.19,.008,.15);
+const spot14=V(0,ballRadius24,-.46),shade14=egg(scene,new T.MeshBasicMaterial({color:0x301902,transparent:true,opacity:.45,depthWrite:false}),0,.012,0,.126,.008,.101);
 shade14.visible=false;shade14.castShadow=false;
 let game14=null;
 function reset14(){
@@ -1178,7 +1179,7 @@ function shoot10(){
 function launch14(x,h){
  const g=game14,Tf=g.def?.88:.72;
  Object.assign(g,{stage:'flight',t:0,travel:Tf,tx:x,th:h,blocked:false,
- vx:x/Tf,vz:4.46/Tf,vy:(h-.142)/Tf+4.905*Tf,
+ vx:x/Tf,vz:4.46/Tf,vy:(h-ballRadius24)/Tf+4.905*Tf,
  reaction:.212+Math.random()*.192});
  fx(122,.16,.17);fx(670,.086,.075,true)
 }
@@ -1249,25 +1250,25 @@ function tick14(dt){
  }
  const prev=p.z;
  g.vy-=9.81*dt;p.y+=g.vy*dt;p.z+=g.vz*dt;p.x+=g.vx*dt;
- ball.rotation.x+=dt*g.vz/.142;ball.rotation.z-=dt*g.vx/.142;
- if(p.y<.142){p.y=.142;if(g.vy<-.86)fx(126,.065,.041);g.vy=g.vy<-.65?-g.vy*.32:0}
+ ball.rotation.x+=dt*g.vz/ballRadius24;ball.rotation.z-=dt*g.vx/ballRadius24;
+ if(p.y<ballRadius24){p.y=ballRadius24;if(g.vy<-.86)fx(126,.065,.041);g.vy=g.vy<-.65?-g.vy*.32:0}
  if(g.stage==='flight'){
  if(prev<3.48&&p.z>=3.48){
  const d=g.dive,reach=d?sin(PI*clamp((d.age-.04)/.77,0,1)):0;
  const center=g.kx+(d?.dir||0)*.28*reach;
  const top=(g.def?1.18:1.01)+reach*(g.def?.41:.29);
- if(abs(p.x-center)<.35+.155*reach&&p.y<top&&p.y>.12*reach-.16){
+ if(abs(p.x-center)<.303+.155*reach&&p.y<top-.047&&p.y>.12*reach-.16){
  g.vz*=-.39;g.vx*=.4;g.vy=1.3;result14('Kurtarış!')
  }
  }
- if(g.stage==='flight'&&p.z>=3.54&&abs(p.x)>=2.038&&p.y<1.69){
+ if(g.stage==='flight'&&p.z>=3.54&&abs(p.x)>=(2.18-ballRadius24)&&p.y<1.69){
  g.vz*=-.34;g.vx*=-.53;g.vy=.74;result14('Direkten döndü!')
  }else if(g.stage==='flight'&&p.z>=4){
- result14(abs(g.tx)<=2.038&&g.th<=1.6?'Gol!':'Dışarı!');
+ result14(abs(g.tx)<=(2.18-ballRadius24)&&g.th<=1.6?'Gol!':'Dışarı!');
  g.vz*=.74;g.vx*=.25
  }
  }else{
- const drag=Math.exp(-dt*(p.y<=.144?5:2.9));g.vx*=drag;g.vz*=drag;
+ const drag=Math.exp(-dt*(p.y<=ballRadius24+.002?5:2.9));g.vx*=drag;g.vz*=drag;
  p.x=clamp(p.x,-2.28,2.28);
  if(t>1.17)chase14()
  }
@@ -1293,7 +1294,7 @@ function tick14(dt){
  if(['pick','carry','place'].includes(g.stage)){
  const lift=g.stage==='pick'?ease12(t/.53):g.stage==='place'?1-ease12(t/.5):1;
  if(g.stage==='place')bro.rotation.y=PI;
- p.set(b.x+.29*sin(bro.rotation.y),.142+.48*lift,b.z+.29*cos(bro.rotation.y))
+ p.set(b.x+.29*sin(bro.rotation.y),ballRadius24+.527*lift,b.z+.29*cos(bro.rotation.y))
  }
 }
 function pose14(dt){

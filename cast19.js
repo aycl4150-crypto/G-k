@@ -20,7 +20,7 @@ const GocukCast=(()=>{
   let key=id+(mobile?'_Mobil':'');
   if(!cache.has(key))cache.set(key,new Promise((ok,no)=>{
    pending.set(key,{ok,no});
-   const script=document.createElement('script');script.src='oyuncular/'+key+'.js';
+   const script=document.createElement('script');script.src='oyuncular/'+key+'.js?v=0240';
    script.onload=()=>script.remove();script.onerror=()=>no(Error(key));document.head.appendChild(script)
   }).finally(()=>pending.delete(key)));
   return cache.get(key)
@@ -126,8 +126,8 @@ const GocukCast=(()=>{
    const p=new T.Group();memory.add(p);p.position.set(i?-2.51:-3.78,0,i?1.61:2.36);p.rotation.y=i?-.81:1.52;
    tasks.push(attach(p,i?'Yucel_1989':'Alperen_1989','memory'))
   }
-  const ball=new T.Mesh(new T.IcosahedronGeometry(.129,1),new T.MeshStandardMaterial({color:0xe6c297,flatShading:true}));
-  ball.position.set(-3.46,.13,2.19);memory.add(ball);
+  const ball=new T.Mesh(new T.IcosahedronGeometry(.095,2),new T.MeshStandardMaterial({color:0xe6c297,flatShading:true}));
+  ball.position.set(-3.46,.095,2.19);memory.add(ball);
   await Promise.all(tasks).catch(warn)
  }
  return {reach,mother,accept,summer,adult,memory,pose,kids,grown,render(lens){adultPose(lens);renderer.render(scene,lens)}}
