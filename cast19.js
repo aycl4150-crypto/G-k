@@ -33,7 +33,7 @@ const GocukCast=(()=>{
   const b=bones,anim=new T.AnimationMixer(obj),idle=anim.clipAction(data.animations.find(a=>a.name==='Idle'));
   const a={p,obj,b,anim,kind,height};
   Motion20.setup(a,id);if(kind==='kid'){
-   p.userData.body.visible=false;p.userData.cast=true;kids.push(a)
+   obj.traverse(o=>{if(o.isSkinnedMesh)o.castShadow=true});p.userData.body.visible=false;p.userData.cast=true;kids.push(a)
   }else{
    for(const child of p.children)child.visible=false;
    idle.play();grown.push(a);
@@ -113,8 +113,8 @@ const GocukCast=(()=>{
   }
  }
  function warn(err){console.error(err);$('start').textContent='Karakter yüklenemedi. Klasörü kontrol et.';throw err}
- async function summer(me,bro,mom){
-  await Promise.all([attach(me,'Alperen_1989','kid',1.44),attach(bro,'Yucel_1989','kid',1.236),attach(mom,'Ahsen_1989','kid',1.66)]).catch(warn)
+ async function summer(me,bro,mom,grand){
+  await Promise.all([attach(me,'Alperen_1989','kid',1.44),attach(bro,'Yucel_1989','kid',1.236),attach(mom,'Ahsen_1989','kid',1.66),attach(grand,'Tamer_1989','kid',1.70)]).catch(warn)
  }
  async function adult(){
   const slots=family.children;

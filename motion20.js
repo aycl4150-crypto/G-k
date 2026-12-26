@@ -1,14 +1,14 @@
 'use strict';
 // Coordinates are in the original portrait atlases, in pixels.
 const Motion20=(()=>{
- const face={
+ const face={Tamer_1989:[887,887,442,610,350,115,91],
  Alperen_1989:[1774,887,452,574,382,98,71],
  Alperen_2006:[1774,887,1332,586,370,98,78],
  Yucel_1989:[887,887,465,648,446,98,69],
  Cinar_2006:[887,887,448,627,391,98,78],
  Ahsen_1989:[1254,1254,654,730,489,116,100],
  Ahsen_2006:[1254,1254,658,775,509,130,106]};
- const who={Yucel:'Yücel',Cinar:'Çınar',Alperen:'Alperen',Ahsen:'Ahsen'};
+ const who={Tamer:'Tamer',Yucel:'Yücel',Cinar:'Çınar',Alperen:'Alperen',Ahsen:'Ahsen'};
  let phrase='',speaker='',onset=0,beats=[],mood=0,last=-1,voice=0,round=0,stress=0;
  function speech(t){
   if(last===t)return;last=t;
