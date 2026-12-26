@@ -272,7 +272,7 @@ function bicycle11(kid,color){
  function mount(on){
  root.visible=on;const data=kid.userData;
  for(let o of [...data.legs,...data.arms])o.visible=!on;
- rider.visible=on;kid.scale.setScalar(on?.76:.76*size);if(on){parked=false;trail(null);rig.add(kid)}else{scene.add(kid);kid.rotation.set(0,0,0);data.head.rotation.x=0}
+ data.contact=on?limbs:null;rider.visible=on&&!data.cast;kid.scale.setScalar(on?.76:.76*size);if(on){parked=false;trail(null);rig.add(kid)}else{scene.add(kid);kid.rotation.set(0,0,0);data.head.rotation.x=0}
  }
  root.visible=false;return {root,kid,update,mount,off}
 }
@@ -732,7 +732,7 @@ function counting13(t){
  cam.quaternion.slerp(rot13,1-ease12(t/.69));
  bro.visible=t<.18;
  $('words').textContent=t<.74?'':t<5.74?String(1+Math.floor((t-.74)*2)):'Önüm, arkam, sağım, solum ebe!';
- sky.position.copy(cam.position);dust.position.copy(cam.position);renderer.render(scene,cam);
+ sky.position.copy(cam.position);dust.position.copy(cam.position);GocukCast.pose(time);renderer.render(scene,cam);
  peek13(t,lean)
 }
 function count10(){
@@ -1343,7 +1343,8 @@ function worldTick(dt){
  const actor=$('who').textContent==='Tamer'?grand:$('who').textContent==='Ahsen'?mom:bro;
  let pos=actor.position,dy=actor===bro?.942:1.51;
  let ax=actor===grand?.83:actor===mom?-.51:sin(actor.rotation.y),az=actor===grand?1.71:actor===mom?-.92:cos(actor.rotation.y);
- if(phase===2||phase===4){ax=0;az=-.84;dy=.765}
+ if(actor===mom){ax=-.46;az=-.87;mom.rotation.y=Math.atan2(ax,az);mom.userData.arms[0].rotation.x=-.28;dy=1.51}
+ else if(phase===2||phase===4){ax=0;az=-.84;dy=.765}
  if(actor===grand){ax=1.21;az=1.59;dy=1.398}
  if(actor===bro&&phase===6){ax=.47;az=game14.def&&game14.stage!=='place'?1:-1}
  cam.position.set(pos.x+ax*1.63,dy+.21,pos.z+az*1.63);cam.lookAt(pos.x,dy-.259,pos.z)
@@ -1418,6 +1419,7 @@ function movie10(dt){
  else if(t<23){cam.position.set(x-.16,1.16,-734.02);cam.lookAt(x+.53,.862,-735.44)}
  else{cam.position.set(x-1.97,1.51,-731.61-.86*u);cam.lookAt(x,1.04,-736.0)}
  }else{
+ if(bro.userData.contact||me.userData.contact){bikeA.mount(false);bikeY.mount(false)}
  let s=clamp((t-31)/24,0,1),r=clamp((t-70)/11,0,1),danger=clamp((t-138)/9,0,1);
  bro.position.set(.56-.28*r,0,7.42-s*5.94-r*6.67+danger*1.3);
  me.position.set(-.56,0,8.9-s*5.98-r*2.62-danger*1.22);
@@ -1484,7 +1486,8 @@ function loop(now){
  const head=kid.userData.head.getWorldPosition(V());head.y+=.085;
  if(cam.position.distanceTo(head)<.415)kid.visible=false
  }
- sky.position.copy(cam.position);dust.position.copy(cam.position);renderer.render(scene,cam)
+ sky.position.copy(cam.position);dust.position.copy(cam.position);GocukCast.pose(time);renderer.render(scene,cam)
 }
 window.summerReady=true;
+loads.push(GocukCast.summer(me,bro,mom));
 Promise.all(loads).then(()=>{load10();$('start').disabled=false;$('start').innerHTML=(phase?'Devam et':'Oyuna başla')+' <b>→</b>';loop(performance.now())})

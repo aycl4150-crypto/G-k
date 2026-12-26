@@ -11,7 +11,7 @@ function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(
 function resize(){
  cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?78:65;cam.updateProjectionMatrix();
  renderer.setPixelRatio(min(devicePixelRatio,[.72,1,1.5][level]));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=level>0;renderer.shadowMap.needsUpdate=true;grass.visible=level>0;dust.visible=level>0;
- $('quality').textContent='Grafik · '+['Düşük','Orta','Yüksek'][level];clearKeys();if(window.storyLoaded&&dialogue)renderer.render(scene,cam);if(typeof inspectingState==='function'&&inspectingState())inspect()
+ $('quality').textContent='Grafik · '+['Düşük','Orta','Yüksek'][level];clearKeys();if(window.storyLoaded&&dialogue)GocukCast.render(cam);if(typeof inspectingState==='function'&&inspectingState())inspect()
 }
 function clearStick(){stick=null;mx=mz=0;pad.classList.remove('drag');pad.style.transform=$('nub').style.transform=''}
 function clearKeys(){for(let k in keys)keys[k]=false;clearStick();drag=null}
@@ -36,13 +36,13 @@ function printPhoto(){
  const dim=new T.Vector2();renderer.getSize(dim);
  const oldAspect=lens.aspect;lens.aspect=dim.x/dim.y;
  lens.fov=2*Math.atan(Math.tan(39*PI/360)*max(1,oldAspect/lens.aspect))*180/PI;lens.updateProjectionMatrix();
- renderer.render(scene,lens);
+ GocukCast.render(lens);
  const photo=$('print'),g=photo.getContext('2d'),w=canvas.width,h=canvas.height,s=min(w/1.55,h);
  g.drawImage(canvas,(w-s*1.55)/2,(h-s)/2,s*1.55,s,0,0,930,600);
  let pixels=g.getImageData(0,0,930,600),data=pixels.data;
  for(let i=0;i<data.length;i+=4){let q=(data[i]*.32+data[i+1]*.59+data[i+2]*.09)*1.08+Math.random()*19;data[i]=q+22;data[i+1]=q+12;data[i+2]=q*.89}
  g.putImageData(pixels,0,0);bolt.position.x=saveX;buttonPin.position.z=0;
- renderer.render(scene,cam);
+ GocukCast.render(cam);
  const tex=new T.CanvasTexture(photo);tex.colorSpace=T.SRGBColorSpace;
  surface(mat(0xffffff,tex),-.36,1.043,-7.94,.28,.18,-.16);
 }
@@ -57,7 +57,7 @@ function inspect(){
 }
 function drawLatch(){
  buttonPin.position.z=pressed?-.025:0;bolt.position.x=-slide;
- renderer.render(scene,cam)
+ GocukCast.render(cam)
 }
 function leave(){
  if(!inspecting&&$('printView').hidden)return;
@@ -136,7 +136,7 @@ function openMail(id){
  $('seal').textContent=id?'T':'A';rig.setAttribute('aria-label',notes[id].join(' '));
  let src=id?chestLetter:mail;src.visible=false;
  const p=src.getWorldPosition(V()).project(cam),x=clamp(p.x,-.9,.9)*innerWidth*.5,y=-clamp(p.y,-.9,.9)*innerHeight*.5;
- renderer.render(scene,cam);
+ GocukCast.render(cam);
  fontReady.then(()=>{stationery[id]??=makePaper(id);if(currentLetter===id)reader.style.setProperty('--sheet',stationery[id])});
  startedReading=performance.now();let total=2700;
  function animate(o,k){if(k[0].offset>0)k.unshift({...k[0],offset:0});if(k[k.length-1].offset<1)k.push({...k[k.length-1],offset:1});frames.push($(o).animate(k,{duration:total,fill:'both',easing:'linear'}))}
@@ -209,7 +209,7 @@ function roll(intro){
  }catch{}
 }
 function arrive(){
- if(!film)return;driver.rotation.y=0;
+ if(!film)return;driver.userData.glance=0;
  let there=!film.intro;film=null;$('choices').replaceChildren();$('cinema').hidden=true;motor?.audio.close();motor=null;
  park(there);user.set(there?.24:.89,0,there?15.25:9.55);yaw=there?PI:0;pitch=0;walk=fall=0;
  if(there)recordStage(5);
@@ -232,7 +232,7 @@ function movie(dt){
  if(k>=f.lines.length){arrive();return}
  if(f.idx!==k){f.idx=k;f.wait=0;roadOptions(f,k);$('speaker').textContent=f.lines[k][0];$('subtitleLine').textContent=f.lines[k][1];$('place').style.opacity=k?0:1}
  let speed;
- driver.rotation.y=!f.intro&&k===4?-.28*sin((t-17.2)*.73):0;
+ driver.userData.glance=!f.intro&&k===4?-.28*sin((t-17.2)*.73):0;
  if(!f.intro&&k===8){
  if(!valley){park(true);passenger.visible=true}
  const a=max(0,1-(t-34.4)/3.85);speed=3.1*a;
@@ -255,7 +255,7 @@ function movie(dt){
  }
  wheels.forEach(w=>w.rotation.x-=speed*dt/.318);
  if(motor)motor.osc.frequency.value=38+3.9*speed+2*sin(t*1.6);
- sky.position.copy(cam.position);renderer.render(scene,cam)
+ sky.position.copy(cam.position);GocukCast.render(cam)
 }
 
 function recordStage(n){
@@ -275,7 +275,7 @@ function dialogueShot(x,y,z,tx,ty,tz){
  release();dialogue=true;$('lines').hidden=false;
  cam.position.set(x,y,z);cam.lookAt(tx,ty,tz);sky.position.copy(cam.position);torch.intensity=0;
  if(gallery.visible){torch.position.copy(cam.position);torch.target.position.set(tx,ty,tz);torch.intensity=9}
- renderer.render(scene,cam)
+ GocukCast.render(cam)
 }
 function say(who,line,options){cancelTimer();
  $('who').textContent=who;$('words').textContent=line;
@@ -316,7 +316,7 @@ function takeFrame(){
  if(!lit){toast('Kemer gölgede kalıyor. Feneri aç.');return}
  let target=V(2.8,1.29,30.78).project(cam);
  if(target.z>1||target.z< -1||abs(target.x)>.26||abs(target.y)>.32){toast('Kırmızı işareti kadrajın ortasına getir.');return}
- renderer.render(scene,cam);
+ GocukCast.render(cam);
  const c=$('evidence');c.width=canvas.width;c.height=canvas.height;c.getContext('2d').drawImage(canvas,0,0);
  release();dialogue=true;$('lines').hidden=c.hidden=false;
  c.animate([{filter:'brightness(6)'},{filter:'brightness(1)'}],{duration:460});
@@ -414,7 +414,7 @@ function move(dt){
 let then=performance.now();
 function render(now){
  if(film){movie(min(.45,(now-then)*.001));then=now;requestAnimationFrame(render);return}
- if(dialogue||inspecting){then=now;requestAnimationFrame(render);return}
+ if(dialogue||inspecting){if(dialogue&&!inspecting&&(family.visible||GocukCast.mother.visible||GocukCast.memory.visible||friend9.visible||sedan.visible)&&!document.hidden)GocukCast.render(cam);then=now;requestAnimationFrame(render);return}
  if(started&&!playing&&!renderer.shadowMap.needsUpdate){then=now;requestAnimationFrame(render);return}
  let dt=min(.09,(now-then)*.001);then=now;if(playing||!started)time+=dt;
  if(playing){
@@ -427,7 +427,7 @@ function render(now){
  else{cam.position.set(-4.1+.26*sin(time*.16),1.67,13.1);cam.lookAt(-1.95,2.48,0)}
  flock.forEach((h,i)=>h.rotation.x=.62+.58*sin(time*1.7+i));shepherd.scale.y=1+.003*sin(time*2);breeze.value=time;sky.position.copy(cam.position);swing.rotation.x=.105*sin(time*1.8);dust.rotation.y=time*.023;dust.position.y=sin(time*.45);
  torch.position.copy(cam.position);torch.target.position.copy(cam.position).add(cam.getWorldDirection(V()));torch.intensity=lit?(zone===2?125:52):0;
- renderer.render(scene,cam);requestAnimationFrame(render)
+ GocukCast.render(cam);requestAnimationFrame(render)
 }
 // Branches are stored once by name, so repeating a conversation cannot farm trust.
 const memoryKey='gocuk-story8';
@@ -573,7 +573,7 @@ function memoryScene(who,line){
  sequence([[who,line]],()=>{
  gallery.visible=friend9.visible=false;village.visible=rangeObj.visible=sky.visible=grass.visible=true;
  ambient9.intensity=1.38;sun.intensity=3.22;scene.fog.color.copy(storyFog);scene.fog.density=.016;
- renderer.shadowMap.needsUpdate=true;dialogueShot(-1.34,1.17,3.19,-4.7,1.94,.38);
+ renderer.shadowMap.needsUpdate=true;GocukCast.memory.visible=true;dialogueShot(-1.55,1.13,3.95,-3.08,.9,1.86);
  $('view').style.filter='sepia(.58) blur(1px)';
  sequence([
  ['Akçeören  ·  1989','Bahçede iki çocuk. Alperen topu boş salıncağa atıyor.'],
@@ -583,7 +583,7 @@ function memoryScene(who,line){
  ],()=>{
  $('palm').hidden=false;
  sequence([['Alperen','Ver elini. Ç… I… N… A… R.'],['Alperen  ·  Bugün','O gün mağarada… Yalnızca ikimiz vardık. Darbeden sonra oyunla o günü birbirine karıştırmışım.']],()=>{
- $('palm').hidden=true;$('view').style.filter='';village.visible=grass.visible=false;
+ GocukCast.memory.visible=false;$('palm').hidden=true;$('view').style.filter='';village.visible=grass.visible=false;
  switchZone(2);user.set(0,0,-5);caveShot();
  sequence([
  ['Çınar','Taşların arasından sürünerek çıktım. Bir adam avucumu açtı… “Çınar mı adın?” dedi. Cevap veremedim.'],
@@ -630,7 +630,7 @@ function resolveStory(){
  let t=performance.now();
  function crumble(now){
  let a=min(1,(now-t)/1600);falling.position.y=max(0,6-10*a*a);
- cam.position.y=1.58+sin(a*81)*.08*(1-a);renderer.render(scene,cam);
+ cam.position.y=1.58+sin(a*81)*.08*(1-a);GocukCast.render(cam);
  if(a<1)return requestAnimationFrame(crumble);
  let ctx;try{ctx=new(window.AudioContext||window.webkitAudioContext)();knock(ctx)}catch{}
  sequence([['Duvarın ötesinden','Tak. Tak. Taaaak.'],['Alperen','Yücel? Sesimi duyuyor musun?']],()=>{
@@ -659,9 +659,9 @@ function resolveStory(){
  ['Çınar','Abi…'],['Alperen','Ne dedin sen?'],['Çınar','Bilmiyorum. Öyle söylemek geldi içimden.'],
  ['Alperen','İstersen anneme beraber söyleyelim. Ne zaman hazırsan.'],['Çınar','Önce Merve annemi arayayım. Bunu ilk benden duysun.']
  ],()=>{
- dialogueShot(2,1.58,.12,2,1.49,-3);
+ GocukCast.mother.visible=true;dialogueShot(2.36,1.54,-1.08,2,1.34,-2.83);
  sequence([['Ahsen','Oğlum, kim bu yanındaki?'],['Alperen','Anne… Ben onu buldum.']],()=>{
- friend9.visible=false;family.visible=true;dialogueShot(1,1.35,1.5+max(3.8,3.6/cam.aspect),1,1.04,1.5);
+ GocukCast.mother.visible=false;friend9.visible=false;family.visible=true;dialogueShot(1,1.35,1.5+max(3.8,3.6/cam.aspect),1,1.04,1.5);
  sequence([['Altı ay sonra  ·  Akçeören','Öztürk ve Atmaca aileleri ilk kez aynı karede.'],['Alperen','Biraz yaklaşın. Hepimiz sığarız.']],()=>{
  $('view').animate([{filter:'brightness(8)'},{filter:'sepia(.25)'}],{duration:840});credits('Kavuşma','Bazı yollar insanı başladığı yere götürür.')
  })
@@ -675,4 +675,5 @@ function credits(title,note){
 $('replay').onclick=()=>location.reload();
 $('newRun').onclick=()=>$('reset').click();
 
+loads.push(GocukCast.adult());
 Promise.all(loads).then(()=>{printPhoto();resumeStory();render(performance.now());$('start').innerHTML=(chapter?'Devam et':'Oyuna başla')+' <b>→</b>';$('start').disabled=false;});
