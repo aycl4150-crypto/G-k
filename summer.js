@@ -584,7 +584,7 @@ function state(s){braking=false;
  for(let [name,k] of [['play','walk'],['menu','menu'],['lines','talk'],['cinema','film'],['ending','end']])$(name).hidden=s!==k;
  if(s==='count')$('lines').hidden=false;
  $('toast').hidden=true;
- if(s==='menu'&&beforePause==='count')$('fade').style.opacity=0;if(s==='count')$('fade').style.opacity=1;
+ $('lines').classList.toggle('counting13',s==='count');
  if(!playing&&document.pointerLockElement)document.exitPointerLock();
  if(playing&&!mobile)canvas.requestPointerLock?.()?.catch(()=>{})
 }
@@ -603,8 +603,128 @@ function line10(who,text,options){
 }
 function lines10(lines,done){function next(){let [who,text]=lines.shift();line10(who,text,[[lines.length?'Devam  ›':'Tamam',lines.length?next:done]])}next()}
 function advance(n,tip){state('walk');spawn10(n);if(tip)toast(tip)}
+// Local relief for the plane tree only. Keep the original colour map.
+const tree13=village.children.find(o=>o.geometry===stem);
+if(tree13){
+ const detail=painted((g,r)=>{
+ g.fillStyle='#a4a4a4';g.fillRect(0,0,1536,1536);
+ for(let i=0;i<1850;i++){
+ let x=r()*1536,y=r()*1536,w=1+r()**3*11,h=8+r()**3*156,angle=r()*.19-.095;
+ g.beginPath();g.moveTo(x,y);
+ for(let j=0;j<h;j+=3){x+=angle*3+(r()-.5)*3.7;y+=3;g.lineTo(x,y)}
+ for(const [a,col,off] of [[1.45,'#f4f4f471',-w*.6],[1,'#444444a0',0],[.4,'#11111199',0]]){
+ g.save();g.translate(off,0);g.strokeStyle=col;g.lineWidth=w*a;g.stroke();g.restore()
+ }
+ }
+ },1536,1536).map;
+ detail.colorSpace=T.NoColorSpace;
+ const m=bark.clone();m.bumpMap=detail;m.bumpScale=.008;
+ m.onBeforeCompile=shader=>{
+ shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+ float ridge=texture2D(bumpMap,vBumpMapUv).r;
+ diffuseColor.rgb*=.53+ridge*.95;
+ diffuseColor.rgb*=.7+texture2D(map,vMapUv*vec2(6.,3.)).r*2.8;`);
+ };
+ tree13.material=m;
+}
+
+// Eye-space foreground, rendered separately to keep the tree in focus.
+function makePeek13(){
+ const hands=new T.Scene(),eye=new T.OrthographicCamera(-2,2,1,-1,.01,12);
+ eye.position.z=5;
+ const rt=new T.WebGLRenderTarget(512,256),sides=[];
+ const skin=new T.ShaderMaterial({
+ vertexShader:`varying vec3 N;varying vec2 st;void main(){
+ st=uv;N=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec3 N;varying vec2 st;
+ float crease(float x,float w){return exp(-abs(x)/w);}
+ void main(){
+ vec3 n=normalize(N);float rim=pow(1.-abs(n.z),1.8);
+ float light=clamp(.52+.37*n.y-.12*n.x,0.,1.);
+ float x=st.x+.008*sin(9.*st.y)+.003*sin(34.*st.y);
+ float folds=crease(x-.393,.008)+crease(x-.416,.006)+crease(x-.682,.006)+.5*crease(x-.698,.005);
+ float grain=fract(sin(dot(floor(st*vec2(460.,240.)),vec2(14.44,48.87)))*4487.);
+ vec3 skin=mix(vec3(.033,.009,.006),vec3(.33,.105,.044),light*light);
+ skin+=vec3(.45,.087,.019)*rim+vec3(.078,.019,.009)*smoothstep(.69,1.,x);
+ skin*=.28+.62*smoothstep(.03,.61,x);
+ skin*=1.-.45*folds+.07*(grain-.5)+.029*sin(620.*st.y+38.*sin(st.x*5.));
+ gl_FragColor=vec4(skin,1.);}`
+ });
+ for(const side of [-1,1]){
+ const hand=group(hands),digits=[];
+ const flesh=new T.MeshBasicMaterial({color:0x37160c});
+ for(const [x,y,w,h] of [[2.1,-.05,1.09,1.24],[2.55,-.76,1.14,1.25],[1.66,.68,.84,.61]]){
+ const pad=new T.Mesh(new T.SphereGeometry(1,24,16),flesh);pad.position.set(x,y,-.19);pad.scale.set(w,h,.34);hand.add(pad)
+ }
+ for(let j=0;j<4;j++){
+ const len=[1.85,2.05,1.97,1.64][j]+(side===1?.085:0),radius=[.26,.255,.244,.224][j];
+ const geo=new T.PlaneGeometry(1,1,66,36),pos=geo.attributes.position,uv=geo.attributes.uv;
+ for(let i=0;i<pos.count;i++){
+ const u=uv.getX(i),v=uv.getY(i),a=2*PI*v;
+ const tip=Math.sqrt(max(.00001,1-pow(max(0,(u-.87)/.13),2)));
+ const r=radius*tip*(1.19-.28*u+.04*cos(5*PI*u)-.023*cos(12*PI*u));
+ pos.setXYZ(i,-u*len,cos(a)*r-.068*u*u+.018*sin(5*u+j),sin(a)*r*.91+.16*sin(PI*u)+.065*u);
+ }
+ geo.computeVertexNormals();skin.side=T.DoubleSide;
+ const finger=new T.Mesh(geo,skin);finger.position.set(1.55,[.877,.362,-.339,-.86][j],.16);
+ hand.add(finger);digits.push(finger)
+ }
+ sides.push({hand,digits,side});
+ }
+ const overlay=new T.Scene(),mixMat=new T.ShaderMaterial({depthTest:false,depthWrite:false,transparent:true,
+ uniforms:{tex:{value:rt.texture},delta:{value:new T.Vector2()},amount:{value:0}},
+ vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+ fragmentShader:`varying vec2 v;uniform sampler2D tex;uniform vec2 delta;uniform float amount;
+ void main(){
+ vec4 c=vec4(0.);
+ for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){
+ vec2 p=vec2(float(i),float(j));c+=texture2D(tex,v+p*delta)*(3.-abs(p.x))*(3.-abs(p.y))/81.;
+ }
+ float edge=smoothstep(.12,.69,length((v-.5)*vec2(1.,1.13)));
+ vec3 col=c.rgb/max(.001,c.a)*(1.-.79*edge);
+ float shadow=amount*(.05+.8*edge)*(1.-c.a);
+ gl_FragColor=vec4(col*c.a/max(.001,c.a+shadow),min(1.,c.a+shadow));
+ #include <colorspace_fragment>
+ }`});
+ overlay.add(new T.Mesh(new T.PlaneGeometry(2,2),mixMat));
+ return (t,k)=>{
+ const aspect=cam.aspect,wide=clamp(aspect,1.05,2.65);
+ eye.left=-wide;eye.right=wide;eye.updateProjectionMatrix();
+ const peek=.14*ease12((t-2.5)/.5)*(1-ease12((t-3.33)/.58))+.09*ease12((t-4.56)/.54);
+ for(const {hand,digits,side} of sides){
+ const f=ease12((t-(side>0?.56:.45))/.77)*(1-ease12((t-(side>0?6.07:6.16))/.72));
+ hand.position.set(side*(.065+(1-f)*1.38+.023*sin(t*3.3+side)),(f-1)*2.31+.025*sin(t*2.4+side),side*.32);
+ hand.scale.x=side*max(.68,wide/2.28);
+ hand.rotation.z=side*(.42*(1-f)+.033*sin(2.28*t+side)+.044)+.089;
+ digits.forEach((digit,j)=>{
+ digit.rotation.z=(j<2?-1:1)*(peek*.48+.014*sin(3*t+j+side))+.012*cos(t*5+j)+.022*(j-1.5);
+ digit.rotation.y=.038*sin(3*t+j*.47);
+ })
+ }
+ const prev=renderer.getClearColor(new T.Color()),alpha=renderer.getClearAlpha();
+ renderer.setRenderTarget(rt);renderer.setClearColor(0,0);renderer.render(hands,eye);
+ renderer.setRenderTarget(null);renderer.setClearColor(prev,alpha);
+ mixMat.uniforms.delta.value.set(.011/wide,.011);mixMat.uniforms.amount.value=k;
+ renderer.autoClear=false;renderer.render(overlay,eye);renderer.autoClear=true
+ }
+}
+let peek13,origin13,rot13,treeYaw13;
+function counting13(t){
+ const lean=ease12(t/.97)*(1-ease12((t-6.09)/.91)),breath=sin(t*2.52);
+ const a=treeYaw13+.026*lean*sin(t*1.69);
+ cam.position.copy(origin13).lerp(V(-4.8+.805*sin(a),1.19+.009*breath,.4+.805*cos(a)),lean);
+ cam.rotation.set(-.052+.016*breath*lean,a,.018*lean*sin(t*1.93),'YXZ');
+ cam.quaternion.slerp(rot13,1-ease12(t/.69));
+ bro.visible=t<.18;
+ $('words').textContent=t<.74?'':t<5.74?String(1+Math.floor((t-.74)*2)):'Önüm, arkam, sağım, solum ebe!';
+ sky.position.copy(cam.position);dust.position.copy(cam.position);renderer.render(scene,cam);
+ peek13(t,lean)
+}
 function count10(){
- state('count');$('fade').style.opacity=1;$('lines').hidden=false;$('who').textContent='Alperen';$('answers').replaceChildren();clock=0
+ peek13??=makePeek13();origin13=cam.position.clone();rot13=cam.quaternion.clone();
+ treeYaw13=Math.atan2(user.x+4.8,user.z-.4);
+ $('fade').getAnimations().forEach(v=>v.cancel());$('fade').style.opacity=0;
+ state('count');$('lines').hidden=false;$('who').textContent='Alperen';$('answers').replaceChildren();clock=0
 }
 function climb10(){
  ride=true;pushes=0;amp=.22;lastPump=-9;pumpTimer=0;clearKeys();$('jump').hidden=true;toast('Salıncak geriye geldiğinde hız al.')
@@ -926,8 +1046,9 @@ function loop(now){
  cam.position.set(-3.62+.179*sin(.27*time),1.126,7.93);cam.lookAt(-1.91,1.59,.32);swing.rotation.x=.12*sin(time*1.6);breeze.value=time
  }else{
  if(mode==='count'){
- clock+=dt;$('words').textContent=clock<5?String(Math.floor(clock*2)+1):'Önüm, arkam, sağım, solum ebe!';
- if(clock>=7){$('fade').style.opacity=0;fade10();advance(phase+1)}else return
+ clock+=dt;
+ if(clock<7){counting13(clock);return}
+ yaw=treeYaw13;pitch=-.052;walk=0;advance(phase+1)
  }
  if(playing){
  stageTime+=dt;
