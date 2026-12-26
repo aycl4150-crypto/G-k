@@ -130,5 +130,5 @@ const GocukCast=(()=>{
   ball.position.set(-3.46,.13,2.19);memory.add(ball);
   await Promise.all(tasks).catch(warn)
  }
- return {mother,accept,summer,adult,memory,pose,kids,grown,render(lens){adultPose(lens);renderer.render(scene,lens)}}
+ return {reach,mother,accept,summer,adult,memory,pose,kids,grown,render(lens){adultPose(lens);renderer.render(scene,lens)}}
 })();

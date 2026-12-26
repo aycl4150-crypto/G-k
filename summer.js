@@ -109,7 +109,241 @@ function hammerStroke(){
  lastHammer=a<1.035
 }
 block(-7.34,-1.84,1.59,.84);
-const pin10=egg(scene,brass,-8.9,.13,1.63,.112,.094,.1);
+// The pin rests on the soil by the crate, just clear of its front plank.
+const pin10=group(scene,-8.83,.028,1.753);
+pin10.rotation.set(.04,-.49,-.061);
+const brass21=new T.MeshStandardMaterial({color:0xeab356,metalness:.53,roughness:.31,emissive:0x361f04});
+const shaft21=put(pin10,add(new T.LatheGeometry([
+ [0,-.115],[.023,-.115],[.027,-.111],[.027,-.101],[.024,-.097],[.015,-.095],[.014,-.082],[.013,.058],[.009,.062],[.009,.07],[.013,.074],[.013,.093],[.007,.108],[0,.108]
+].map(q=>new T.Vector2(...q)),24),brass21,0,0,0));
+shaft21.rotation.z=-PI/2;
+for(const x of [-.096,-.084,.065])put(pin10,add(new T.TorusGeometry(x>0?.01:.015,.0017,7,20),antique,x,0,0)).rotation.y=PI/2;
+plank10(pin10,bronze,-.116,0,0,.003,.006,.038);
+put(pin10,add(new T.CircleGeometry(.005,14),iron,.084,.012,0)).rotation.x=-PI/2;
+const shadowPin=put(pin10,add(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x241607,transparent:true,opacity:.44,depthWrite:false}),0,-.021,0,.128,.03,1));
+shadowPin.rotation.x=-PI/2;
+let return21=null,cut21=null;
+function turn21(o,x,z,dt){
+ const d=Math.atan2(x,z)-o.rotation.y;
+ o.rotation.y+=Math.atan2(sin(d),cos(d))*min(1,dt*10)
+}
+function afterHide21(){
+ const pos=bro.position.clone();advance(3);bro.position.copy(pos);
+ return21={t:0,path:[[-10.5,2.12],[-8.66,2.14],[-6.42,1.11]]}
+}
+function back21(dt){
+ const r=return21;r.t+=dt;
+ const p=bro.position,[x,z]=r.path[0],d=Math.hypot(x-p.x,z-p.z);
+ const stand=ease12(r.t/.36),v=min(d,dt*1.79*ease12((r.t-.22)/.37));
+ p.x+=(x-p.x)*v/max(.001,d);p.z+=(z-p.z)*v/max(.001,d);
+ turn21(bro,x-p.x,z-p.z,dt);animatePerson(bro,v/max(.001,dt)*.48);
+ bro.userData.body.position.y-=.144*(1-stand);
+ bro.userData.body.rotation.x=.16*(1-stand);
+ if(d<.05){r.path.shift();if(!r.path.length)return21=null}
+}
+function cinema21(type){
+ state('scene21');$('cinema').hidden=false;
+ $('speaker').textContent=$('subtitleLine').textContent='';$('place').style.opacity=0;
+ $('skip').textContent='Atla ›';$('skip').onclick=end21;
+ cut21={type,t:0}
+}
+function walkToGrand21(){
+ const from=me.position.clone();reset14();me.rotation.y=PI;me.userData.head.rotation.z=bro.userData.head.rotation.z=0;phase=8;me.visible=true;ball.visible=true;
+ cinema21('garden');
+ cut21.start=from;cut21.other=bro.position.clone();
+ cut21.route=[from,V(from.x*.65,0,1.86),V(-.64,0,.45),V(-2,0,-.78),V(-4.3,0,-1.32),V(-6.56,0,-.53)];
+ cut21.path=[cut21.other,V(-1.44,0,-1.55),V(-3.6,0,-1.92),V(-5.49,0,-1.61),V(-5.91,0,-.89)]
+}
+function follow21(k,path,age,duration,dt){
+ let dist=0;for(let i=1;i<path.length;i++)dist+=path[i].distanceTo(path[i-1]);
+ const f=clamp(age/duration,0,1);
+ let rest=dist*(f-sin(2*PI*f)*.26/(2*PI));
+ for(let i=1;i<path.length;i++){
+  let a=path[i-1],b=path[i],l=b.distanceTo(a);
+  if(rest>l&&i<path.length-1){rest-=l;continue}
+  k.position.lerpVectors(a,b,min(1,rest/l));
+  if(f<.96)turn21(k,b.x-a.x,b.z-a.z,dt);
+  else turn21(k,grand.position.x-k.position.x,grand.position.z-k.position.z,dt);
+  break
+ }
+ animatePerson(k,f<1?.73:0)
+}
+function garden21(c,dt){
+ const t=c.t+=dt;
+ follow21(me,c.route,t,6.4,dt);follow21(bro,c.path,t-.82,5.52,dt);
+ animatePerson(grand,0);hammerStroke();animatePerson(mom,0);
+ const mid=me.position.clone().lerp(bro.position,.5);
+ if(t<3.48){cam.position.set(2.31-t*.78,1.41,2.98-t*.66);cam.lookAt(mid.x,.84,mid.z)}
+ else{cam.position.set(-6.13-.23*(t-3.48),1.41,2.18-.27*(t-3.48));cam.lookAt(mid.x-.45,.95,mid.z)}
+ if(t>7.05)end21()
+}
+function end21(){
+ const c=cut21;if(!c)return;
+ cut21=null;
+ if(c.type==='garden'){
+  user.set(-6.56,0,-.53);me.visible=false;walk=0;face(-7.34,-1.84);pitch=-.27;advance(8)
+ }else{
+  lace21.visible=false;
+  for(const bike of [bikeA,bikeY]){bike.mount(true);bike.kid.rotation.set(0,0,0);bike.kid.userData.head.rotation.set(0,0,0);bike.kid.userData.body.rotation.set(0,0,0)}
+  steering=lean=pace11=cruise=camPan=camTilt=0;advance(14);bikesView(0)
+ }
+}
+function keeper21(g,k,dt){
+ const d=g.dive,u=d?.age||0,dir=d?.dir||0;
+ const push=d?ease12(u/.16)*(1-ease12((u-.46)/.42)):0;
+ const high=d?clamp(((d.high??1.25)-.87)/.56,0,1):0;
+ const reach=dir*push;
+ const lift=(g.def?.128:.066)*high*max(0,1-((u-.31)/.18)**2);
+ k.rotation.set(0,PI,0);k.position.set(g.kx,lift,3.54);
+ const body=k.userData.body;body.position.y=-.069-.046*push*(1-high)+.008*sin(time*4.24);
+ body.rotation.set(.18+.22*push*(1-high),0,reach*.34);
+ k.userData.head.rotation.z=-reach*.16;
+ const st=g.shuffle??={feet:[-.224,.224],next:0};
+ const gap=g.kx-(st.feet[0]+st.feet[1])*.5;
+ if(!st.step&&(abs(gap)>.066||max(abs(st.feet[0]-g.kx+.224),abs(st.feet[1]-g.kx-.224))>.062)){
+  let j=st.next;
+  if(abs(st.feet[1]-st.feet[0])<.47)j=gap>0?1:0;
+  else j=abs(st.feet[0]-g.kx+.224)>abs(st.feet[1]-g.kx-.224)?0:1;
+  st.step={j,x:st.feet[j],t:0};st.next=1-j
+ }
+ st.rise=[0,0];
+ if(st.step){
+  let l=st.step;l.t=min(1,l.t+dt/(d?.112:.142));
+  const sign=l.j?1:-1,target=g.kx+sign*.222;
+  st.feet[l.j]=l.x+(target-l.x)*ease12(l.t);st.rise[l.j]=.083*sin(l.t*PI);
+  if(l.t>=1)st.step=null
+ }
+ g.reach21={reach,push,high};
+ for(let j=0;j<2;j++){
+  const sign=j?1:-1;
+  k.userData.arms[j].rotation.set(-.49-push*.51,0,sign*(.55+push*(.43+high*.88)))
+ }
+}
+function keeperBones21(a,g){
+ const {p,b}=a,{reach,push,high}=g.reach21,st=g.shuffle;
+ for(let j=0;j<2;j++){
+  let side=j?'Left':'Right',i=1-j;
+  const ankle=V(st.feet[i],p.position.y+.056*1.7*p.scale.x+st.rise[i],3.54);
+  GocukCast.reach(b[side+'UpperLeg'],b[side+'LowerLeg'],b[side+'Foot'],ankle,ankle.clone().add(V((i?1:-1)*.16,.45,-.65)),p.quaternion);
+  b[side+'LowerArm'].rotation.x=-.42+.29*push;
+  if(push>.01){
+   const goal=V(g.kx+reach*.46+(i?1:-1)*.127,clamp(g.dive.high??1.15,.41,1.52),3.23);
+   const palm=b[side+'Hand'].getWorldPosition(V()).lerp(goal,push);
+   GocukCast.reach(b[side+'UpperArm'],b[side+'LowerArm'],b[side+'Hand'],palm,V(g.kx+(i?1:-1)*.31,.55,3.46))
+  }
+ }
+}
+const lace21=group(scene);lace21.visible=false;
+const thread21=mat(0xd9c797),tip21=mat(0x745434);
+const strings21=Array.from({length:2},()=>Array.from({length:26},(_,j)=>put(lace21,post(j===25?tip21:thread21,0,0,0,.00245,1))));
+function stringsAt21(t){
+ const cross=ease12((t-5.6)/.9),loop=ease12((t-6.8)/1.51),tight=ease12((t-8.36)/.83);
+ const ends=[];
+ for(let i=0;i<2;i++){
+  const s=i?1:-1;
+  let prev=V(s*.005,0,0);
+  for(let j=0;j<26;j++){
+   const f=(j+1)/26,u=min(1,f*1.5),r=sin(u*PI),tail=max(0,f*3-2);
+   const start=V(s*(.089*f+.009*sin(f*6)),.008*sin(PI*f)-.057*f,.092*f);
+   const gather=V(s*(.034*f-.038*sin(f*PI)),.053*f,.008*f);
+   const bow=V(s*((.044+.018*tight)*r+.052*tail),(.041-.03*tight)*r+.006-.031*tail,.014*sin(2*PI*u)+.05*tail);
+   const p=start.lerp(gather,cross).lerp(bow,loop);
+   const part=strings21[i][j],v=p.clone().sub(prev);
+   part.position.lerpVectors(p,prev,.5);part.scale.y=v.length()+.001;
+   part.quaternion.setFromUnitVectors(V(0,1,0),v.normalize());prev=p
+  }
+  ends.push(lace21.localToWorld(V(s*(.051-.032*cross+.045*loop),.016+.039*cross-.031*tight,.026)))
+ }
+ return ends
+}
+function startLace21(){
+ pace11=cruise=steering=lean=0;bikesView(0);
+ cinema21('laces');
+ cut21.bikes=[bikeA,bikeY].map(bike=>({bike,dir:bike.root.rotation.y}));
+}
+function laceTick21(c,dt){
+ const t=c.t+=dt;
+ if(t>=15.2){end21();return}
+ for(const [i,r] of c.bikes.entries()){
+  const {bike,dir}=r,k=bike.kid;
+  let progress=clamp((t-i*.19)/1.88,0,1);
+  if(t>=12.9){
+   if(!k.userData.contact){bike.mount(true);k.rotation.set(0,0,0);k.userData.head.rotation.set(0,0,0)}
+   progress=1-clamp((t-12.9-i*.17)/1.85,0,1)
+  }
+  if(k.userData.contact){
+   bike.off(.32+progress*1.84999,true);
+   if(progress===1&&t<12.9){
+    r.park=k.getWorldPosition(V());r.park.y=0;
+    bike.mount(false);bike.root.visible=true;k.position.copy(r.park);k.rotation.set(0,dir,0)
+   }
+  }
+ }
+ const ref=bikeY.root.position;
+ const footAt=()=>bro.localToWorld(V(.119,.089,.119));
+ if(t>=2.09&&t<12.9){
+  const [a,y]=c.bikes;
+  const go=ease12((t-2.1)/2.13),back=ease12((t-10.55)/2.27);
+  const turn=ease12((t-2.1)/.92)*(1-ease12((t-11.49)/1.32));
+  const yYaw=-.64;
+  bro.rotation.y=y.dir+Math.atan2(sin(yYaw-y.dir),cos(yYaw-y.dir))*turn;
+  bro.position.copy(y.park);animatePerson(bro,0);bro.userData.head.rotation.x=.47*turn;
+  bro.userData.body.position.y=0;
+  const shoe=footAt(),target=shoe.clone().add(V(-.34,0,.411));target.y=0;
+  const f=go*(1-back);me.position.copy(a.park).lerp(target,f);
+  me.position.x-=.31*sin(f*PI);
+  let heading=Math.atan2(target.x-a.park.x,target.z-a.park.z);if(heading<-.69)heading+=2*PI;
+  const towards=Math.atan2(.34,-.411);
+  me.rotation.y=heading+(towards-heading)*ease12((t-3.55)/.79)+PI*ease12((t-10.26)/.66);
+  if(t>12)me.rotation.y+=(a.dir-me.rotation.y)*ease12((t-12)/.82);
+  animatePerson(me,.72*sin(f*PI));
+  c.bend=ease12((t-4.12)/1.23)*(1-ease12((t-9.35)/1.11));
+  me.userData.body.position.y=-.613*c.bend;me.userData.body.rotation.x=1.16*c.bend;
+  me.userData.head.rotation.x=.19*c.bend;
+  lace21.visible=turn>.05;lace21.position.copy(shoe);lace21.rotation.y=bro.rotation.y;
+  c.ends=stringsAt21(t)
+ }else{lace21.visible=false;c.bend=0}
+ if(t>6.91&&!c.pull){c.pull=true;fx(975,.15,.039,true)}
+ if(t>8.72&&!c.tie){c.tie=true;fx(721,.21,.047,true)}
+ const look=ref.clone().add(V(-.51,.68,.54));
+ if(t<2.24||t>=10.49){
+  const pair=bikeA.root.position.clone().lerp(ref,.5);
+  cam.position.copy(pair).add(V(-3.15,1.14+.015*t,-1.21));
+  cam.lookAt(pair.add(V(-.35,.68,0)))
+ }else if(t<5.5||t>9.23){
+  cam.position.copy(ref).add(V(-2.21,1.01,-.68));
+  cam.lookAt(look.add(V(-.19,-.19*c.bend,0)))
+ }else{
+  const p=lace21.position;
+  cam.position.copy(p).add(V(.326,.136+.009*(t-5.5),.088));
+  cam.lookAt(p.x,p.y+.036,p.z)
+ }
+ const line=t<2.3?['Alperen','İn bakalım. Bisikleti tut.']:t<5.3?['Yücel','İki düğüm at abi.']:t<9.23?['','']:t<11.99?['Alperen','Oldu. Şimdi kolay kolay çözülmez.']:['Yücel','Hadi, köprüye kadar yan yana!'];
+ if($('subtitleLine').textContent!==line[1]){$('speaker').textContent=line[0];$('subtitleLine').textContent=line[1]}
+}
+function laceBones21(a,c){
+ if(!c.bend||a.p!==me)return;
+ const {b,p}=a,w=c.bend;
+ for(let j=0;j<2;j++){
+  const side=j?'Left':'Right',s=j?1:-1;
+  const local=(x,y,z)=>p.localToWorld(V(x,y,z));
+  const ankle=local(s*.105,.094,j?.31*w:-.336*w);
+  GocukCast.reach(b[side+'UpperLeg'],b[side+'LowerLeg'],b[side+'Foot'],ankle,local(s*.39,.17,.88),p.quaternion);
+  const wrist=b[side+'Hand'].getWorldPosition(V());
+  const end=c.ends[1-j].clone().add(V(-.019,.019,.026));
+  end.y+=.011*sin(c.t*10+j*2.8);
+  GocukCast.reach(b[side+'UpperArm'],b[side+'LowerArm'],b[side+'Hand'],wrist.lerp(end,w),local(s*.47,.61,.21));
+  b[side+'Hand'].rotation.x=-.09
+ }
+}
+function pose21(){
+ GocukCast.pose(time);
+ for(const a of GocukCast.kids){
+  if(phase===6&&game14?.keeper===a.p&&game14?.reach21)keeperBones21(a,game14);
+  if(cut21?.type==='laces')laceBones21(a,cut21)
+ }
+}
+
 for(let x of [7.13,12.13]){put(yard,post(wood,x,1.14,-.28,.065,2.39));block(x,-.28,.12,.12)}
 put(yard,beam(cream,V(7.13,1.98,-.28),V(12.13,1.98,-.28),.012));
 const cloth=[];
@@ -235,8 +469,8 @@ function bicycle11(kid,color){
  }
  }
  let parked=false,base,heading;
- function off(t){
- const k=ease12((t-.32)/1.85),side=kid===bro?-1:lane11<-.89?-1:1;
+ function off(t,lace=false){
+ const k=ease12((t-.32)/1.85),side=lace?1:kid===bro?-1:lane11<-.89?-1:1;
  if(!parked){
  const lift=sin(PI*k),release=ease12((k-.25)/.75);
  rig.rotation.z=-side*.14*k;
@@ -257,7 +491,7 @@ function bicycle11(kid,color){
  const elbow=shoulder.clone().lerp(grip,.5);elbow.y-=.057*(1-release);elbow.z-=.034*(1-release);
  stretch(sleeve,shoulder,elbow);stretch(arm,elbow,grip);hand.position.copy(grip)
  }
- if(k<1)return;
+ if(k<1||lace)return;
  base=kid.getWorldPosition(V());base.y=0;heading=root.rotation.y;mount(false);root.visible=true;parked=true
  }
  const a=ease12((t-2.17)/2.7),b=ease12((t-23)/7.9),x=track(735);
@@ -540,7 +774,7 @@ sun.intensity=3.58;scene.fog.density=.011;
 let stageTime=0,ride=false,pushes=0,amp=.21,lastPump=-9,dir=0,pumpTimer=0,secret=0,signal=0,beat=[],lastHint=-80,breath=0;
 const tasks=[
 'Yücel’le konuş.','Çınar ağacına yaslanıp say.','Yücel’i bul.','Ağaca dön. Bir el daha.','Yücel bu kez nerede?','Kırmızı beyaz topu bul.','Kolonların arasına nişan al.','Salıncağa bin.','Dedenin tamir ettiği sandığa bak.','Kasaların yanında pirinç pimi ara.','Pimi sandığa götür.','Yücel çınarın yanında seni bekliyor.','Annen arkasını dönünce bahçe kapısından çık.','Yücel’i takip et. İlk kayada dur.','Yücel’le köprüye sür.','Kırmızı işaretleri takip et.','Patikanın sonundaki mağaraya ulaş.','Mağaranın önünde Yücel’le konuş.'];
-const spots=[[.03,1.46],[-4.48,1],[-10.573,1.18],[-4.48,1],[11.593,1.18],[7.24,2.68],[.04,-.949],[-2.48,1.1],[-7.37,-1.7],[-8.91,1.62],[-7.37,-1.7],[-3.96,1.98],[0,3.82]];
+const spots=[[.03,1.46],[-4.48,1],[-10.573,1.18],[-4.48,1],[11.593,1.18],[7.24,2.68],[.04,-.949],[-2.48,1.1],[-7.37,-1.7],[-8.83,1.753],[-7.37,-1.7],[-3.96,1.98],[0,3.82]];
 const hideHint=['','', 'Tahta kasaların arkasından bir kıkırtı geliyor.','', 'Çamaşırların yanındaki kasaların arkasına bak.','Top kesilmiş odunlara çarpmıştı.','','','Evin solundaki sandığın başında.','Pim soldaki kasanın önünde parlıyor.'];
 const guarded=()=>cos(time*1.05)>.12;
 function sound(){
@@ -577,7 +811,7 @@ function face(x,z){yaw=Math.atan2(user.x-x,user.z-z);pitch=-.073}
 function spawn10(n,restore=false){
  if(n===15)n=14;
  if(n===16&&restore&&choice.packBoth==null)n=14;
- phase=n;stageTime=0;lastHint=-80;const old=outside;outside=n>=13;
+ return21=null;phase=n;stageTime=0;lastHint=-80;const old=outside;outside=n>=13;
  village.visible=yard.visible=rangeObj.visible=floor.visible=peb.visible=mom.visible=grand.visible=!outside;
  grass.visible=!outside&&level>0;highway.visible=path10.visible=outside;
  gallery.visible=me.visible=false;sky.visible=bro.visible=true;sun.intensity=3.58;ambient9.intensity=1.38;scene.fog.color.copy(storyFog);scene.fog.density=outside?.022:.011;
@@ -596,7 +830,7 @@ function spawn10(n,restore=false){
 }
 function state(s){braking=false;
  mode=s;playing=s==='walk';clearKeys();
- for(let [name,k] of [['play','walk'],['menu','menu'],['lines','talk'],['cinema','film'],['ending','end']])$(name).hidden=s!==k;
+ for(let [name,k] of [['play','walk'],['menu','menu'],['lines','talk'],['cinema',s==='scene21'?'scene21':'film'],['ending','end']])$(name).hidden=s!==k;
  if(s==='count')$('lines').hidden=false;
  $('toast').hidden=true;
  $('lines').classList.toggle('counting13',s==='count');
@@ -732,7 +966,7 @@ function counting13(t){
  cam.quaternion.slerp(rot13,1-ease12(t/.69));
  bro.visible=t<.18;
  $('words').textContent=t<.74?'':t<5.74?String(1+Math.floor((t-.74)*2)):'Önüm, arkam, sağım, solum ebe!';
- sky.position.copy(cam.position);dust.position.copy(cam.position);GocukCast.pose(time);renderer.render(scene,cam);
+ sky.position.copy(cam.position);dust.position.copy(cam.position);pose21();renderer.render(scene,cam);
  peek13(t,lean)
 }
 function count10(){
@@ -774,7 +1008,7 @@ function start14(){
 }
 function ready14(){
  const g=game14,def=g.n>=3;
- Object.assign(g,{def,stage:def?'set':'aim',t:0,kx:0,dive:null,keeper:def?me:bro,angle:0});
+ Object.assign(g,{def,stage:def?'set':'aim',t:0,kx:0,dive:null,keeper:def?me:bro,angle:0,vSide:0,shuffle:null,reach21:null});
  me.visible=def;user.set(0,0,def?3.54:-2.25);yaw=PI;pitch=-.098;
  ball.position.copy(spot14);g.keeper.position.set(0,0,3.54);
  if(def)bro.position.set(.41,0,-1.91);
@@ -839,9 +1073,13 @@ function tick14(dt){
  const t=g.t;
  if(g.dive){
  const d=g.dive;d.age+=dt;
- g.kx=clamp(d.start+d.dir*1.22*ease12(d.age/.54),-1.62,1.62);
+ g.kx=clamp(d.start+d.dir*(g.def?.93:.69)*ease12(d.age/.51),-1.62,1.62);
  if(d.age>1.15)g.dive=null
- }else if(g.def&&['set','run','flight'].includes(g.stage))g.kx=clamp(g.kx+side14()*dt*2.6,-1.76,1.76);
+ }else if(g.def&&['set','run','flight'].includes(g.stage)){
+ const target=side14()*1.98;
+ g.vSide=(g.vSide||0)+clamp(target-(g.vSide||0),-dt*12,dt*12);
+ g.kx=clamp(g.kx+g.vSide*dt,-1.76,1.76)
+ }
  if(g.def||!['pick','place','fetch','carry','return'].includes(g.stage))g.keeper.position.x=g.kx;
  if(g.stage==='aim'){
  yaw=clamp(yaw+side14()*dt*.53,PI-.43,PI+.43);
@@ -858,7 +1096,7 @@ function tick14(dt){
  }else if(t>=.74)launch14(g.goal,g.height)
  }else if(g.stage==='flight'||g.stage==='loose'){
  if(g.stage==='flight'&&!g.def&&!g.dive&&t>=g.reaction){
- const want=g.tx-g.kx;g.dive={age:0,start:g.kx,dir:abs(want)<.68?0:Math.sign(want)}
+ const want=g.tx-g.kx;g.dive={age:0,start:g.kx,high:g.th,dir:abs(want)<.68?0:Math.sign(want)}
  }
  const prev=p.z;
  g.vy-=9.81*dt;p.y+=g.vy*dt;p.z+=g.vz*dt;p.x+=g.vx*dt;
@@ -867,9 +1105,9 @@ function tick14(dt){
  if(g.stage==='flight'){
  if(prev<3.48&&p.z>=3.48){
  const d=g.dive,reach=d?sin(PI*clamp((d.age-.04)/.77,0,1)):0;
- const center=g.kx+(d?.dir||0)*.17*reach;
- const top=(g.def?1.23:1.04)+reach*(d?.dir ? .22 : .55);
- if(abs(p.x-center)<.35+.155*reach&&p.y<top&&p.y>.36*reach-.16){
+ const center=g.kx+(d?.dir||0)*.28*reach;
+ const top=(g.def?1.18:1.01)+reach*(g.def?.41:.29);
+ if(abs(p.x-center)<.35+.155*reach&&p.y<top&&p.y>.12*reach-.16){
  g.vz*=-.39;g.vx*=.4;g.vy=1.3;result14('Kurtarış!')
  }
  }
@@ -896,7 +1134,7 @@ function tick14(dt){
  p.copy(spot14);g.n++;g.t=0;
  if(g.n===6){
  const [a,y]=g.score;
- lines10([['Yücel',a===y?'Berabere kaldık. Yarın yine oynayalım mı?':a>y?'Yarın ilk ben vuracağım ama!':'Bu sefer ben kazandım abi!'],['Alperen','Hadi, dedemi bekletmeyelim.']],()=>{reset14();user.set(0,0,3.18);face(-7.34,-1.84);advance(8)})
+ lines10([['Yücel',a===y?'Berabere kaldık. Yarın yine oynayalım mı?':a>y?'Yarın ilk ben vuracağım ama!':'Bu sefer ben kazandım abi!'],['Alperen','Hadi, dedemi bekletmeyelim.']],walkToGrand21)
  }else if(g.n===3){
  lines10([['Yücel','Şimdi sen geç kaleye. Bak bakalım bunu tutabilecek misin?']],()=>{state('walk');ready14()})
  }else{g.stage='return';g.path=[g.n<3?V(0,0,3.54):V(.41,0,-1.91)]}
@@ -909,29 +1147,17 @@ function tick14(dt){
  p.set(b.x+.29*sin(bro.rotation.y),.142+.48*lift,b.z+.29*cos(bro.rotation.y))
  }
 }
-function pose14(){
+function pose14(dt){
  const g=game14,k=g.keeper,s=g.stage,t=g.t,b=bro.userData;
  const chasing=['fetch','carry','return','pick','place'].includes(s);
  for(let o of [bro,me]){
- o.position.y=0;o.rotation.z=0;o.userData.body.rotation.x=0;
+ o.position.y=0;o.rotation.z=0;o.userData.head.rotation.z=0;o.userData.body.rotation.set(0,0,0);
  o.userData.arms.forEach((a,j)=>a.rotation.z=(j?1:-1)*.13);
  o.userData.legs.forEach(l=>l.rotation.z=0);
  animatePerson(o,0)
  }
- if(g.def||!chasing){
- const d=g.dive,u=d?.age||0,v=d?sin(PI*clamp((u-.035)/.78,0,1)):0;
- const tilt=(d?.dir||0)*(ease12(u/.43)-ease12((u-.74)/.39));
- const crouch=.079+.017*sin(time*5);
- k.rotation.y=PI;k.rotation.z=tilt*1.21;
- k.position.x=g.kx-.46*sin(k.rotation.z);
- k.userData.body.rotation.x=.18*(1-v);
- k.position.y=v*(d?.dir ? .54 : .49)+.066*abs(tilt)-crouch*(1-v)*(1-abs(tilt));
- for(let j=0;j<2;j++){
- const i=j?1:-1;
- k.userData.legs[j].rotation.z=i*(.43-.24*v);
- k.userData.arms[j].rotation.set(-.4-.47*v,0,i*(.87+1.71*v))
- }
- }
+ g.reach21=null;
+ if(g.def||!chasing)keeper21(g,k,dt);
  if(chasing){
  animatePerson(bro,['pick','place'].includes(s)?0:.92,1.48);
  if(s==='pick'||s==='place'){
@@ -1271,8 +1497,8 @@ function gate(){
 }
 function trailEvent(){
  if(phase===13)line10('Yücel','Dur, ayakkabımın bağı çözüldü. Bir el atar mısın?',[
- ['Bağını bağla.',()=>{choice.help=true;lines10([['Yücel','İki düğüm at. Bir daha açılmasın.'],['Alperen','Tamam. Köprüye kadar yan yana.']],()=>advance(14))}],
- ['Seni köprüde beklerim.',()=>{choice.help=false;advance(14,'Yücel  ·  O zaman ben de pedala basarım!')}]
+ ['Bağcığını bağla.',()=>{choice.help=true;startLace21()}],
+ ['Seni köprüde beklerim.',()=>{choice.help=false;lines10([['Yücel','Abi, benim bağladığım hemen çözülüyor. Geçen sefer zincire dolandı ya…'],['Yücel','Ne olur sen bağla. Bir dakika sürmez.'],['Alperen','Tamam, tamam. Ver bakalım şu ayağını.']],startLace21)}]
  ]);
  else if(phase===16){
  if(!lockedStop){rear15=rear15>0?0:2.25;return}
@@ -1297,7 +1523,7 @@ function act10(){
  ['Seni hemen bulurum.',()=>{choice.fair=false;lines10([['Yücel','Öyle mi? İki kere bulursan topu sana veririm.']],()=>advance(1))}]
  ]);break;
  case 1:case 3:count10();break;
- case 2:lines10([['Yücel',choice.fair?'Nereden anladın burada olduğumu?':'Sen kesin baktın!'],['Alperen','Gülerken kasalar bile titriyor.'],['Yücel','Bir daha! Bu sefer bulamazsın.']],()=>advance(3));break;
+ case 2:lines10([['Yücel',choice.fair?'Nereden anladın burada olduğumu?':'Sen kesin baktın!'],['Alperen','Gülerken kasalar bile titriyor.'],['Yücel','Bir daha! Bu sefer bulamazsın.']],afterHide21);break;
  case 4:lines10([['Ahsen','Yücel, temiz çamaşıra elini sürme!'],['Yücel','Aa! Top nereye gitti? Az önce odunların oradaydı.']],()=>advance(5));break;
  case 5:lines10([['Yücel','Kapının direkleri kale, boyunu geçerse dışarı! Üç sen vur, üç ben.']],()=>advance(6));break;
  case 6:shoot10();break;
@@ -1331,14 +1557,15 @@ function scan10(){
  if(phase===16&&-user.z>=650&&!choice.safe16){choice.safe16=true;toast('Yücel  ·  Durmuşlar abi… Artık gelmiyorlar.')}
  if(phase===16&&-user.z>697.5&&!choice.trail4){choice.trail4=true;toast('Yücel  ·  Orada! Şu iri kayanın altında.')}
  }
+ if(return21)near=false;
  if(phase===2||phase===4)near=d<1.41&&(phase===2?user.x<-9.97:user.x>10.99);
  if(ride){near=true;text='Hız al';g='Geriye gelirken hız al.  '+pushes+' / 4'}
  if(signal){near=true;text='Taşa vur';g='İki kısa dokunuş, bir uzun basış.  '+beat.length+' / 3'}
  if(phase===6){
  const m=game14,aim=m.stage==='aim';
  near=aim||m.def&&!m.dive&&['set','run','flight'].includes(m.stage);
- text=m.def?'Atla':'Şut çek';
- const help=m.def?(mobile?'Sağa sola kay, atla':'A/D ile kay, boşlukla atla'):'İki kolon arasına nişan al';
+ text=m.def?'Uzan':'Şut çek';
+ const help=m.def?(mobile?'Yan adım at, uzan':'A/D ile yan adım, boşlukla uzan'):'İki kolon arasına nişan al';
  g=(near?help:m.stage==='flight'?'Şut':'Top oyunda')+'  ·  '+(m.n%3+1)+'/3   |   '+m.score.join(' – ');
  $('dot').style.setProperty('display',aim?'block':'none','important')
  }else $('dot').style.display='';
@@ -1407,17 +1634,18 @@ function worldTick(dt){
  mom.userData.arms[0].rotation.x=-1.58+sin(time*1.44)*.8;
  grand.userData.arms[1].rotation.x=-.71+.31*sin(time*5);
  grand.userData.head.rotation.set(.28,0,0);hammerStroke();
- pin10.position.y=.122+.013*sin(time*4);
+ if(pin10.visible)brass21.emissiveIntensity=.86+.53*sin(time*3.1);
  {bro.userData.arms[0].rotation.z=-.13;bro.userData.arms[1].rotation.z=.13}
  }
  if(outside){water11.uniforms.tick.value=time;if(amb15)bridge15(dt);bikesView(dt);view15(dt);return}
  let speed=0;
- if(phase!==6)bro.rotation.y=Math.atan2(user.x-bro.position.x,user.z-bro.position.z);
+ if(phase!==6&&!return21)bro.rotation.y=Math.atan2(user.x-bro.position.x,user.z-bro.position.z);
  animatePerson(bro,speed);
  if(phase===2||phase===4){
  bro.userData.body.position.y=-.144;bro.userData.body.rotation.x=.16;
  bro.userData.legs.forEach(leg=>leg.rotation.x=-.54)
  }else bro.userData.body.rotation.x=0;
+ if(return21)back21(dt);
  if(phase>=8&&phase<=10)bro.rotation.y=Math.atan2(grand.position.x-bro.position.x,grand.position.z-bro.position.z);
 
  if(ride){
@@ -1429,7 +1657,7 @@ function worldTick(dt){
  cam.position.set(user.x,1.202+user.y+.021*sin(step)*walk,user.z);
  cam.rotation.set(pitch,yaw,.006*cos(step*.5)*walk,'YXZ')
  }
- if(phase===6)pose14();
+ if(phase===6)pose14(dt);
  Motion20.speech(time);
  lips20.scale.y=.004+.015*Motion20.jaw;grand.userData.head.rotation.x+=.047*Motion20.jaw*sin(time*6);
  if(lesson20){lessonTick20(dt);return}
@@ -1557,7 +1785,8 @@ function loop(now){
  let dt=document.hidden?0:clamp((now-last)/1000,0,.28);last=now;
  if(document.hidden||mode==='end'||mode==='menu'&&started)return;
  time+=dt;
- if(mode==='film'){movie10(document.hidden?0:dt)}
+ if(mode==='scene21'){if(cut21.type==='garden')garden21(cut21,dt);else laceTick21(cut21,dt)}
+ else if(mode==='film'){movie10(document.hidden?0:dt)}
  else if(mode==='menu'){
  bro.position.set(-.21,0,1.93);bro.rotation.y=-.34;animatePerson(bro,0);animatePerson(mom,0);animatePerson(grand,0);
  cam.position.set(-3.62+.179*sin(.27*time),1.126,7.93);cam.lookAt(-1.91,1.59,.32);swing.rotation.x=.12*sin(time*1.6);breeze.value=time
@@ -1580,7 +1809,7 @@ function loop(now){
  const head=kid.userData.head.getWorldPosition(V());head.y+=.085;
  if(cam.position.distanceTo(head)<.415)kid.visible=false
  }
- sky.position.copy(cam.position);dust.position.copy(cam.position);GocukCast.pose(time);renderer.render(scene,cam)
+ sky.position.copy(cam.position);dust.position.copy(cam.position);pose21();renderer.render(scene,cam)
 }
 window.summerReady=true;
 loads.push(GocukCast.summer(me,bro,mom));
