@@ -180,6 +180,7 @@ function garden21(c,dt){
 function end21(){
  const c=cut21;if(!c)return;
  cut21=null;
+ if(c.type==='travel'){finishTravel22(c);return}
  if(c.type==='garden'){
   user.set(-6.56,0,-.53);me.visible=false;walk=0;face(-7.34,-1.84);pitch=-.27;advance(8)
  }else{
@@ -339,7 +340,7 @@ function laceBones21(a,c){
 function pose21(){
  GocukCast.pose(time);
  for(const a of GocukCast.kids){
-  if(phase===6&&game14?.keeper===a.p&&game14?.reach21)keeperBones21(a,game14);
+  if(!cut21&&phase===6&&game14?.keeper===a.p&&game14?.reach21)keeperBones21(a,game14);
   if(cut21?.type==='laces')laceBones21(a,cut21)
  }
 }
@@ -808,7 +809,120 @@ function target10(){
  const s=landmarks[min(4,phase-12)];return [track(s),-s]
 }
 function face(x,z){yaw=Math.atan2(user.x-x,user.z-z);pitch=-.073}
+// Live yard transitions start at the actors' actual transforms. Only load/restore
+// places actors directly. Reuse travel22(actor,...) for any walking cast member.
+const journeys22=new Map();
+let seat22=null;
+function route22(start,end){
+ const rects=blocks.filter(([l,r,b,t])=>r>-11&&l<13&&b<4&&t>-3.5);
+ const nodes=[start.clone(),end.clone()];
+ function clear(a,b){
+  for(const [l,r,z,h] of rects){
+   let lo=0,hi=1;
+   for(const [x,v,m,M] of [[a.x,b.x-a.x,l,r],[a.z,b.z-a.z,z,h]]){
+    if(abs(v)<1e-6){if(x<=m||x>=M){hi=-1;break}continue}
+    const u=(m-x)/v,w=(M-x)/v;lo=max(lo,min(u,w));hi=min(hi,max(u,w))
+   }
+   if(lo<hi-1e-6)return false
+  }
+  return true
+ }
+ if(clear(start,end))return [end];
+ for(const [l,r,b,h] of rects)for(const x of [l-.08,r+.08])for(const z of [b-.08,h+.08]){
+  if(x>=-10.72&&x<12.8&&z>=-3.35&&z<=3.87&&!rects.some(([L,R,B,H])=>x>L&&x<R&&z>B&&z<H))nodes.push(V(x,0,z))
+ }
+ const cost=nodes.map(()=>Infinity),prev=[],seen=new Set();cost[0]=0;
+ for(;;){
+  let j=-1;for(let i=0;i<nodes.length;i++)if(!seen.has(i)&&cost[i]<(j<0?Infinity:cost[j]))j=i;
+  if(j<0||j===1)break;
+  seen.add(j);
+  for(let i=0;i<nodes.length;i++){
+   if(seen.has(i))continue;
+   const n=cost[j]+nodes[j].distanceTo(nodes[i]);
+   if(n<cost[i]&&clear(nodes[j],nodes[i])){cost[i]=n;prev[i]=j}
+  }
+ }
+ const points=[end];for(let j=prev[1];j>0;j=prev[j])points.unshift(nodes[j]);
+ return points
+}
+function travel22(actor,marks,rate=1.73,delay=0,look=null,rise=false){
+ const points=[];let p=actor.position.clone();
+ for(const [x,z] of marks){
+  const dest=V(x,0,z);
+  if(p.distanceTo(dest)>.001)points.push(...route22(p,dest));p=dest
+ }
+ journeys22.set(actor,{points,rate,delay,look,rise,t:0,speed:0})
+}
+function step22(dt){
+ for(const [a,r] of journeys22){
+  r.t+=dt;const p=a.position,q=r.points[0];
+  let d=q?p.distanceTo(q):0;
+  const target=r.t<r.delay?0:min(r.rate,r.points.length>1?r.rate:Math.sqrt(10*d));
+  r.speed+=clamp(target-r.speed,-dt*8,dt*6);
+  const move=min(d,r.speed*dt);
+  if(q){
+   turn21(a,q.x-p.x,q.z-p.z,dt);
+   if(d<=move+.00001){p.copy(q);r.points.shift()}else p.lerp(q,move/d)
+  }else{
+   if(r.look)turn21(a,r.look.x-p.x,r.look.z-p.z,dt);
+   if((r.stop=(r.stop||0)+dt)>.32)journeys22.delete(a)
+  }
+  animatePerson(a,min(.98,move/max(.001,dt)*.47));
+  const f=r.rise?1-ease12(r.t/.34):0;
+  a.userData.body.position.y-=.144*f;a.userData.body.rotation.x=.16*f
+ }
+}
+function walkScene22(kind){
+ cinema21('travel');const c=cut21;c.kind=kind;
+ const swap=kind==='swap',swinging=kind==='swing';
+ if(!me.visible){me.position.copy(user);me.rotation.set(0,yaw+PI,0);me.visible=true}
+ if(kind==="soccer")c.ball=ball.position.clone();
+ if(swap){game14.reach21=null;game14.stage='return'}
+ for(const a of [me,bro]){
+  a.rotation.x=a.rotation.z=a.userData.head.rotation.z=0;
+  a.userData.body.rotation.set(0,0,0);
+  a.userData.arms.forEach((arm,i)=>arm.rotation.z=i?.12:-.12)
+ }
+ if(swinging){
+  travel22(bro,[[-5.74,1.44],[-4.08,1.73],[-2.12,1.92],[-1.48,1.8]],1.89,0,V(-2.48,0,1.1));
+  travel22(me,[[-6.17,1.62],[-4.62,2.53],[-2.52,2.06]],1.74,.28,V(-2.48,0,1.1))
+ }else if(swap){
+  travel22(me,[[-.85,-.62],[-.83,1.86],[0,3.54]],2.13,.08,spot14);
+  travel22(bro,[[.72,-.71],[.41,-1.91]],1.55,0,spot14)
+ }else{
+  travel22(me,[[3.19,1.06],[0,-2.25]],2.39,.13,spot14);
+  travel22(bro,[[3.12,3.23],[0,3.54]],2.09,0,spot14)
+ }
+}
+function tickTravel22(c,dt){
+ c.t+=dt;step22(dt);
+ if(c.ball){const f=ease12((c.t-.12)/2.96);ball.position.copy(c.ball).lerp(spot14,1-(1-f)**2);ball.rotation.z=(c.ball.x-ball.position.x)/.142}animatePerson(mom,0);animatePerson(grand,0);hammerStroke();
+ const mid=me.position.clone().lerp(bro.position,.5),dist=me.position.distanceTo(bro.position);
+ const wide=max(1,1.44/cam.aspect);
+ if(c.kind==='swing'){
+  swing.rotation.x=.057*sin(time*1.68);
+  cam.position.set(mid.x-.84,2.09,min(3.78,mid.z+wide*2.65));
+ }else{
+  cam.position.set(mid.x+(c.kind==='swap'?1:-1)*wide*(3.18+.59*dist),2.08,mid.z+1.97)
+ }
+ cam.lookAt(mid.x,.76,mid.z);
+ if(!journeys22.size)end21()
+}
+function finishTravel22(c){
+ for(const [a,r] of journeys22){
+  if(r.points.length)a.position.copy(r.points.at(-1));
+  if(r.look)a.rotation.y=Math.atan2(r.look.x-a.position.x,r.look.z-a.position.z);
+  animatePerson(a,0)
+ }
+ journeys22.clear();user.copy(me.position);fall=walk=0;
+ if(c.kind==='swap'){state('walk');ready14()}
+ else if(c.kind==='swing'){face(-2.48,1.1);pitch=-.24;advance(7)}
+ else advance(6)
+}
+
 function spawn10(n,restore=false){
+ if(restore){journeys22.clear();seat22=null}
+
  if(n===15)n=14;
  if(n===16&&restore&&choice.packBoth==null)n=14;
  return21=null;phase=n;stageTime=0;lastHint=-80;const old=outside;outside=n>=13;
@@ -819,13 +933,17 @@ function spawn10(n,restore=false){
  if(outside){
  me.visible=true;initRide(n,restore);
  }else{
- let pos=({0:[.04,.23],1:[-2.91,.04],2:spots[2],3:[-6.42,1.11],4:spots[4],5:[6.13,2.45],6:[0,3.41],7:[-1.48,1.8],8:[-5.91,-.89],9:[-6.17,-1.06],10:[-6.17,-1.06],11:spots[11],12:[.84,3.46]})[n];bro.position.set(pos[0],0,pos[1]);
+ let pos=({0:[.04,.23],1:[-2.91,.04],2:spots[2],3:[-6.42,1.11],4:spots[4],5:[6.13,2.45],6:[0,3.41],7:[-1.48,1.8],8:[-5.91,-.89],9:[-6.17,-1.06],10:[-6.17,-1.06],11:spots[11],12:[.84,3.46]})[n];if(restore)bro.position.set(pos[0],0,pos[1]);
+ else if(![2,3,4,6,7,8,9,10].includes(n)&&bro.position.distanceTo(V(pos[0],0,pos[1]))>.02){
+  const path=n===5?[[11.63,2.18],[9.93,2.41],pos]:n===12?[[-2.14,2.84],pos]:[pos];
+  travel22(bro,path,n===12?2.37:1.88,n===5?.27:0,user,n===5)
+ }
  if(restore){user.set(1.25,0,2.62);face(...target10())}
  }
  if(n===6)start14();
- else ball.position.set(n<5?1.37:7.29,.13,n<5?1.28:2.74);
+ else ball.position.set(7.29,.142,2.74);
  ball.visible=n<=6;pin10.visible=n===9;renderer.shadowMap.needsUpdate=true;
- if(n===12){user.set(-3.78,0,2.52);face(0,4)}
+ if(n===12&&restore){user.set(-3.78,0,2.52);face(0,4)}
  if(old!==outside)fade10();save()
 }
 function state(s){braking=false;
@@ -964,28 +1082,36 @@ function counting13(t){
  cam.position.copy(origin13).lerp(V(-4.8+.805*sin(a),1.19+.009*breath,.4+.805*cos(a)),lean);
  cam.rotation.set(-.052+.016*breath*lean,a,.018*lean*sin(t*1.93),'YXZ');
  cam.quaternion.slerp(rot13,1-ease12(t/.69));
- bro.visible=t<.18;
+ step22(max(0,t-hideClock22));hideClock22=t;
+ if(!journeys22.size){animatePerson(bro,0);bro.userData.body.position.y=-.144;bro.userData.body.rotation.x=.16}
  $('words').textContent=t<.74?'':t<5.74?String(1+Math.floor((t-.74)*2)):'Önüm, arkam, sağım, solum ebe!';
  sky.position.copy(cam.position);dust.position.copy(cam.position);pose21();renderer.render(scene,cam);
  peek13(t,lean)
 }
+let hideClock22=0;
 function count10(){
+ hideClock22=0;
+ travel22(bro,phase===1?[[-8.32,2.13],[-10.59,2.13],spots[2]]:[[-3.86,2.29],[9.47,2.21],[11.61,2.13],spots[4]],phase===1?2.25:3.31,.14);
+
  peek13??=makePeek13();origin13=cam.position.clone();rot13=cam.quaternion.clone();
  treeYaw13=Math.atan2(user.x+4.8,user.z-.4);
  $('fade').getAnimations().forEach(v=>v.cancel());$('fade').style.opacity=0;
  state('count');$('lines').hidden=false;$('who').textContent='Alperen';$('answers').replaceChildren();clock=0
 }
 function climb10(){
- ride=true;pushes=0;amp=.22;lastPump=-9;pumpTimer=0;clearKeys();$('jump').hidden=true;toast('Salıncak geriye geldiğinde hız al.')
+ seat22={t:0,from:cam.position.clone(),rot:cam.quaternion.clone(),angle:swing.rotation.x};ride=true;pushes=0;amp=.22;lastPump=-9;pumpTimer=0;clearKeys();$('jump').hidden=true;toast('Salıncak geriye geldiğinde hız al.')
 }
 function push10(){
- if(lastPump===dir)return;
+ if(seat22||lastPump===dir)return;
  if(Math.cos(pumpTimer*1.68)<.12){toast('Biraz daha geriye gelmesini bekle.');return}
  lastPump=dir;amp+=.134;pushes++;fx(430,.35,.04);
  if(pushes===4){
- ride=feet.visible=false;$('jump').hidden=false;swing.rotation.x=0;user.set(-1.62,0,1.86);face(-2.75,1.1);
- lines10([['Yücel','Az daha göğe değiyordun! Bir daha, abi!'],['Yücel','Abi! Gelsene, sana bir şey söyleyeceğim.']],()=>advance(11,'Çınar ağacına dön.'))
+ seat22={t:0,out:true,angle:swing.rotation.x,velocity:-1.68*(amp-.134)*sin(pumpTimer*1.68)}
  }
+}
+function leave22(){
+ seat22=null;ride=feet.visible=false;$('jump').hidden=false;
+ lines10([['Yücel','Az daha göğe değiyordun! Bir daha, abi!'],['Yücel','Abi! Gelsene, sana bir şey söyleyeceğim.']],()=>advance(11,'Çınar ağacına dön.'))
 }
 // The gate is 4.36 m wide between its stone faces. +Z points out of the yard.
 const spot14=V(0,.142,-.46),shade14=egg(scene,new T.MeshBasicMaterial({color:0x301902,transparent:true,opacity:.45,depthWrite:false}),0,.012,0,.19,.008,.15);
@@ -1007,10 +1133,10 @@ function start14(){
  $('jump').hidden=true;fall=walk=0;shade14.visible=true;ready14()
 }
 function ready14(){
- const g=game14,def=g.n>=3;
- Object.assign(g,{def,stage:def?'set':'aim',t:0,kx:0,dive:null,keeper:def?me:bro,angle:0,vSide:0,shuffle:null,reach21:null});
+ const g=game14,def=g.n>=3,keep=def&&g.def,kx=keep?g.kx:0;
+ Object.assign(g,{def,stage:def?'set':'aim',t:0,kx,dive:null,keeper:def?me:bro,angle:0,vSide:0,shuffle:keep?g.shuffle:null,reach21:null});
  me.visible=def;user.set(0,0,def?3.54:-2.25);yaw=PI;pitch=-.098;
- ball.position.copy(spot14);g.keeper.position.set(0,0,3.54);
+ ball.position.copy(spot14);g.keeper.position.set(kx,0,3.54);
  if(def)bro.position.set(.41,0,-1.91);
 
 }
@@ -1073,7 +1199,7 @@ function tick14(dt){
  const t=g.t;
  if(g.dive){
  const d=g.dive;d.age+=dt;
- g.kx=clamp(d.start+d.dir*(g.def?.93:.69)*ease12(d.age/.51),-1.62,1.62);
+ g.kx=clamp(d.start+d.dir*(g.def?.93:.69)*ease12(d.age/.51),-1.76,1.76);
  if(d.age>1.15)g.dive=null
  }else if(g.def&&['set','run','flight'].includes(g.stage)){
  const target=side14()*1.98;
@@ -1136,7 +1262,7 @@ function tick14(dt){
  const [a,y]=g.score;
  lines10([['Yücel',a===y?'Berabere kaldık. Yarın yine oynayalım mı?':a>y?'Yarın ilk ben vuracağım ama!':'Bu sefer ben kazandım abi!'],['Alperen','Hadi, dedemi bekletmeyelim.']],walkToGrand21)
  }else if(g.n===3){
- lines10([['Yücel','Şimdi sen geç kaleye. Bak bakalım bunu tutabilecek misin?']],()=>{state('walk');ready14()})
+ lines10([['Yücel','Şimdi sen geç kaleye. Bak bakalım bunu tutabilecek misin?']],()=>walkScene22('swap'))
  }else{g.stage='return';g.path=[g.n<3?V(0,0,3.54):V(.41,0,-1.91)]}
  }else if(g.stage==='return'){
  if(g.path.length){const q=g.path[0],v=q.clone().sub(b);bro.rotation.y=Math.atan2(v.x,v.z);b.lerp(q,min(1,dt*3.22/max(.01,v.length())));if(b.distanceTo(q)<.02)ready14()}
@@ -1207,7 +1333,7 @@ function closeLesson20(){
  lesson20=null;guide20.visible=false;hammer10.visible=true;
  $('lines').style.touchAction='';button20.position.z=slide20.position.x=0;
  lid20.rotation.x=0;
- lines10([['Tamer','İşte böyle. Sıkışırsa zorlama. Önce çiçek, sonra sürgü.'],['Yücel','Hadi abi, sen salıncağa bin de iteyim seni.']],()=>advance(7))
+ lines10([['Tamer','İşte böyle. Sıkışırsa zorlama. Önce çiçek, sonra sürgü.'],['Yücel','Hadi abi, sen salıncağa bin de iteyim seni.']],()=>walkScene22('swing'))
 }
 function turn20(stage,words){
  Object.assign(lesson20,{stage,age:0,drag:null});
@@ -1525,7 +1651,7 @@ function act10(){
  case 1:case 3:count10();break;
  case 2:lines10([['Yücel',choice.fair?'Nereden anladın burada olduğumu?':'Sen kesin baktın!'],['Alperen','Gülerken kasalar bile titriyor.'],['Yücel','Bir daha! Bu sefer bulamazsın.']],afterHide21);break;
  case 4:lines10([['Ahsen','Yücel, temiz çamaşıra elini sürme!'],['Yücel','Aa! Top nereye gitti? Az önce odunların oradaydı.']],()=>advance(5));break;
- case 5:lines10([['Yücel','Kapının direkleri kale, boyunu geçerse dışarı! Üç sen vur, üç ben.']],()=>advance(6));break;
+ case 5:lines10([['Yücel','Kapının direkleri kale, boyunu geçerse dışarı! Üç sen vur, üç ben.']],()=>walkScene22('soccer'));break;
  case 6:shoot10();break;
  case 7:climb10();break;
  case 8:chestHelp();break;
@@ -1557,9 +1683,9 @@ function scan10(){
  if(phase===16&&-user.z>=650&&!choice.safe16){choice.safe16=true;toast('Yücel  ·  Durmuşlar abi… Artık gelmiyorlar.')}
  if(phase===16&&-user.z>697.5&&!choice.trail4){choice.trail4=true;toast('Yücel  ·  Orada! Şu iri kayanın altında.')}
  }
- if(return21)near=false;
+ if(return21||journeys22.size||seat22)near=false;
  if(phase===2||phase===4)near=d<1.41&&(phase===2?user.x<-9.97:user.x>10.99);
- if(ride){near=true;text='Hız al';g='Geriye gelirken hız al.  '+pushes+' / 4'}
+ if(ride){near=!seat22;text='Hız al';g='Geriye gelirken hız al.  '+pushes+' / 4'}
  if(signal){near=true;text='Taşa vur';g='İki kısa dokunuş, bir uzun basış.  '+beat.length+' / 3'}
  if(phase===6){
  const m=game14,aim=m.stage==='aim';
@@ -1639,19 +1765,41 @@ function worldTick(dt){
  }
  if(outside){water11.uniforms.tick.value=time;if(amb15)bridge15(dt);bikesView(dt);view15(dt);return}
  let speed=0;
- if(phase!==6&&!return21)bro.rotation.y=Math.atan2(user.x-bro.position.x,user.z-bro.position.z);
+ if(phase===7&&ride)turn21(bro,-2.48-bro.position.x,1.1-bro.position.z,dt);
+ else if(phase!==6&&!return21&&!journeys22.has(bro)&&!(phase>=8&&phase<=10))turn21(bro,user.x-bro.position.x,user.z-bro.position.z,dt);
  animatePerson(bro,speed);
  if(phase===2||phase===4){
  bro.userData.body.position.y=-.144;bro.userData.body.rotation.x=.16;
  bro.userData.legs.forEach(leg=>leg.rotation.x=-.54)
  }else bro.userData.body.rotation.x=0;
- if(return21)back21(dt);
- if(phase>=8&&phase<=10)bro.rotation.y=Math.atan2(grand.position.x-bro.position.x,grand.position.z-bro.position.z);
+ if(return21)back21(dt);if(journeys22.size)step22(dt);
+ if(phase>=8&&phase<=10)turn21(bro,grand.position.x-bro.position.x,grand.position.z-bro.position.z,dt);
 
  if(ride){
- pumpTimer+=dt;dir=Math.floor((pumpTimer*1.68+PI)/(2*PI));let a=amp*cos(pumpTimer*1.68);
+ if(!seat22)pumpTimer+=dt;dir=Math.floor((pumpTimer*1.68+PI)/(2*PI));let a=amp*cos(pumpTimer*1.68);
+ let blend=0;
+ if(seat22){
+  const q=seat22;q.t+=dt;
+  if(q.out){
+   const t=q.t;
+   a=(q.angle*cos(1.68*t)+q.velocity/1.68*sin(1.68*t))*(1-ease12(t/2.54))+.057*sin(air)*ease12(t/2.54);
+   blend=ease12((t-2.33)/1.07);
+   if(!q.dst){user.set(-2.45,0,2.12);face(-1.48,1.8);q.dst=new T.Quaternion().setFromEuler(new T.Euler(pitch,yaw,0,'YXZ'))}
+  }else a=q.angle+(a-q.angle)*ease12(q.t/1.14)
+ }
  swing.rotation.x=a;cam.position.set(-2.48,4.28-3*cos(a),1.1-3*sin(a));
- cam.rotation.set(-.09-a*.63,PI,0,'YXZ');feet.visible=true;feet.position.copy(cam.position);feet.quaternion.copy(cam.quaternion);
+ cam.rotation.set(-.09-a*.63,PI,0,'YXZ');let foot=1;
+ if(seat22){
+  const q=seat22;
+  if(q.out){
+   cam.position.lerp(V(user.x,1.202,user.z),blend);cam.quaternion.slerp(q.dst,blend);
+   foot=1-blend;if(blend>=1)leave22()
+  }else{
+   foot=ease12(q.t/1.14);cam.position.lerp(q.from,1-foot);cam.quaternion.slerp(q.rot,1-foot);
+   if(foot>=1)seat22=null
+  }
+ }
+ feet.visible=foot>.01;feet.position.copy(cam.position);feet.position.y-=(1-foot)*.61;feet.quaternion.copy(cam.quaternion);
  }else{
  swing.rotation.x=sin(air)*.057;
  cam.position.set(user.x,1.202+user.y+.021*sin(step)*walk,user.z);
@@ -1785,15 +1933,15 @@ function loop(now){
  let dt=document.hidden?0:clamp((now-last)/1000,0,.28);last=now;
  if(document.hidden||mode==='end'||mode==='menu'&&started)return;
  time+=dt;
- if(mode==='scene21'){if(cut21.type==='garden')garden21(cut21,dt);else laceTick21(cut21,dt)}
+ if(mode==='scene21'){if(cut21.type==='travel')tickTravel22(cut21,dt);else if(cut21.type==='garden')garden21(cut21,dt);else laceTick21(cut21,dt)}
  else if(mode==='film'){movie10(document.hidden?0:dt)}
  else if(mode==='menu'){
- bro.position.set(-.21,0,1.93);bro.rotation.y=-.34;animatePerson(bro,0);animatePerson(mom,0);animatePerson(grand,0);
+ bro.position.set(.04,0,.23);bro.rotation.y=-.34;animatePerson(bro,0);animatePerson(mom,0);animatePerson(grand,0);
  cam.position.set(-3.62+.179*sin(.27*time),1.126,7.93);cam.lookAt(-1.91,1.59,.32);swing.rotation.x=.12*sin(time*1.6);breeze.value=time
  }else{
  if(mode==='count'){
  clock+=dt;
- if(clock<7){counting13(clock);return}
+ if(clock<7||journeys22.size){counting13(clock);return}
  yaw=treeYaw13;pitch=-.052;walk=0;advance(phase+1)
  }
  if(playing){
